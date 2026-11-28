@@ -25,12 +25,12 @@ export default async function QuotationDetail({params,searchParams}:{params:Prom
  const issued=new Date(q.issued_at).toLocaleDateString("es-PY",{timeZone:"America/Asuncion"});
  const isAM=organization.name.toLowerCase().includes("a&m estudio");
  const logo=company?.logo_url || (isAM?"/am-estudio-logo.svg":null);
- const savedIncludes=(q.included_services||"").split(/\r?\n/).map((s:string)=>s.trim()).filter(Boolean);
- const includes=[...new Map(savedIncludes.map(v=>{
+ const savedIncludes:string[]=(q.included_services||"").split(/\r?\n/).map((s:string)=>s.trim()).filter(Boolean);
+ const includes:string[]=[...new Map<string,string>(savedIncludes.map((v:string)=>{
    const cleaned=v==="Video del evento"?"Video resumen del evento":v;
-   return [cleaned.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es"),cleaned] as const;
- })).values()].filter(v=>v!=="Entrega de fotografías en formato digital" ||
-   !savedIncludes.some(s=>["Fotos digitales por WhatsApp","Fotos digitales por Google Drive"].includes(s)));
+   return [cleaned.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es"),cleaned] as [string,string];
+ })).values()].filter((v:string)=>v!=="Entrega de fotografías en formato digital" ||
+   !savedIncludes.some((s:string)=>["Fotos digitales por WhatsApp","Fotos digitales por Google Drive"].includes(s)));
  const eventSegments=Array.isArray(q.event_segments)
    ?(q.event_segments as Array<{date:string;description:string}>).filter(x=>x&&typeof x.date==="string")
    :[];
