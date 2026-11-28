@@ -37,7 +37,7 @@ export function NewQuotationForm({customers,products,currency,locations,previous
      <div className="grid gap-3 md:grid-cols-2">
       <CustomerPicker customers={customers} value={customerId} onChange={setCustomerId}/>
       <QuotationChoice name="event_name" initialValue={initial?.event_name||""} label="Evento o trabajo" maxLength={160} options={[...previousChoices.events,"Evento institucional","Cumpleaños infantil","Cumpleaños de adulto","15 años","Boda","Bautismo","Graduación","Sesión fotográfica","Evento empresarial"]}/>
-      <label className="text-sm font-medium">Fecha<input type="date" name="event_date" defaultValue={initial?.event_date||""} className="liago-input mt-1"/></label>
+      <label className="text-sm font-medium">Fecha del evento o servicio<input type="date" name="event_date" defaultValue={initial?.event_date||""} className="liago-input mt-1 w-full"/><span className="mt-1 block text-xs font-normal text-slate-500">Podés modificarla al editar la cotización.</span></label>
       <QuotationChoice name="event_time" initialValue={initial?.event_time||""} label="Horario" maxLength={100} options={[...previousChoices.times,"08:00 a 10:00 hs","10:00 a 12:00 hs","14:00 a 16:00 hs","16:00 a 18:00 hs","18:00 a 20:00 hs","19:00 a 21:00 hs","20:00 a 22:00 hs","A confirmar"]}/>
       <div className="text-sm font-medium">
        <label htmlFor="quote-location">Ciudad o lugar</label>
