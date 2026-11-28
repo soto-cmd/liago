@@ -4,12 +4,13 @@ import { createQuotationAction, updateQuotationAction } from "@/app/app/quotatio
 import { Plus, Trash2 } from "lucide-react";
 import { QuotationChoice } from "@/components/quotations/quotation-choice";
 import { QuotationIncludesSelect } from "@/components/quotations/quotation-includes-select";
+import { QuotationEventSchedule, type EventSegment } from "@/components/quotations/quotation-event-schedule";
 import { CustomerPicker } from "@/components/customers/customer-picker";
 
 type Customer={id:string;name:string;customer_code:string|null;phone:string|null;whatsapp:string|null};
 type Product={id:string;name:string;description:string|null;sale_price:number;item_type:string};
 type Item={key:number;product_id:string;description:string;quantity:number;unit_price:number|null};
-export type QuotationInitial={id:string;customer_id:string;event_name:string|null;event_date:string|null;event_time:string|null;event_location:string|null;included_services:string|null;payment_terms:string|null;payment_methods:string|null;bank_details:string|null;notes:string|null;items:Array<{product_id:string|null;description:string;quantity:number;unit_price:number}>};
+export type QuotationInitial={id:string;customer_id:string;event_name:string|null;event_date:string|null;event_segments?:EventSegment[]|null;event_time:string|null;event_location:string|null;included_services:string|null;payment_terms:string|null;payment_methods:string|null;bank_details:string|null;notes:string|null;items:Array<{product_id:string|null;description:string;quantity:number;unit_price:number}>};
 const money=(n:number,c:string)=>new Intl.NumberFormat("es-PY",{maximumFractionDigits:2}).format(n)+" "+c;
 type PreviousChoices={events:string[];times:string[];includes:string[];terms:string[];methods:string[];banks:string[]};
 export function NewQuotationForm({customers,products,currency,locations,previousChoices,photographyOnly=false,initial}:{customers:Customer[];products:Product[];currency:string;locations:string[];previousChoices:PreviousChoices;photographyOnly?:boolean;initial?:QuotationInitial}){
@@ -37,7 +38,7 @@ export function NewQuotationForm({customers,products,currency,locations,previous
      <div className="grid gap-3 md:grid-cols-2">
       <CustomerPicker customers={customers} value={customerId} onChange={setCustomerId}/>
       <QuotationChoice name="event_name" initialValue={initial?.event_name||""} label="Evento o trabajo" maxLength={160} options={[...previousChoices.events,"Evento institucional","Cumpleaños infantil","Cumpleaños de adulto","15 años","Boda","Bautismo","Graduación","Sesión fotográfica","Evento empresarial"]}/>
-      <label className="text-sm font-medium">Fecha<input type="date" name="event_date" defaultValue={initial?.event_date||""} className="liago-input mt-1"/></label>
+      <QuotationEventSchedule initialDate={initial?.event_date||""} initialSegments={initial?.event_segments||[]}/>
       <QuotationChoice name="event_time" initialValue={initial?.event_time||""} label="Horario" maxLength={100} options={[...previousChoices.times,"08:00 a 10:00 hs","10:00 a 12:00 hs","14:00 a 16:00 hs","16:00 a 18:00 hs","18:00 a 20:00 hs","19:00 a 21:00 hs","20:00 a 22:00 hs","A confirmar"]}/>
       <div className="text-sm font-medium">
        <label htmlFor="quote-location">Ciudad o lugar</label>
