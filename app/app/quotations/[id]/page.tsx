@@ -38,11 +38,13 @@ export default async function QuotationDetail({params,searchParams}:{params:Prom
  const filename="Cotizacion-"+q.number+"_"+(customer?.name||"Cliente").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-")+".pdf";
  return <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-8 print:max-w-none print:p-0">
   <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Link className="liago-btn-secondary" href="/app/quotations">Volver a cotizaciones</Link><div className="flex flex-wrap gap-2"><PrintButton filename={filename}/><ExportJpgButton filename={filename} targetId="quotation-document"/></div></div>
+  {messages.dates_updated?<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 print:hidden">Fechas actualizadas correctamente, sin modificar la cotización comercial.</p>:null}
   {messages.updated?<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 print:hidden">Cotización actualizada.</p>:null}
   {messages.canceled?<p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 print:hidden">Cotización anulada.</p>:null}
-  {canWrite && !q.sale_id && ["DRAFT","SENT"].includes(q.status)?
+  {canWrite && !q.sale_id && ["DRAFT","SENT","ACCEPTED"].includes(q.status) && (q.status!=="ACCEPTED"||["OWNER","ADMIN","MANAGER"].includes(role)) ?
     <div className="flex flex-wrap items-center gap-3 print:hidden">
-      <Link href={"/app/quotations/"+id+"/edit"} className="liago-btn-secondary">Editar / actualizar</Link>
+      {["DRAFT","SENT"].includes(q.status)?<Link href={"/app/quotations/"+id+"/edit"} className="liago-btn-secondary">Editar / actualizar</Link>:null}
+      <Link href={"/app/quotations/"+id+"/dates"} className="liago-btn-secondary">Editar fechas</Link>
       {["OWNER","ADMIN","MANAGER"].includes(role)?
         <details className="rounded-lg border border-amber-200 p-2 text-sm">
           <summary className="cursor-pointer font-semibold">Anular o eliminar</summary>
