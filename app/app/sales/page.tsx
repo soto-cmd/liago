@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { FileSpreadsheet } from "lucide-react";
 import { NewSaleForm } from "@/components/sales/new-sale-form";
+import { ActiveOrganizationSwitcher } from "@/components/organizations/active-organization-switcher";
 import { requireActiveOrganization } from "@/lib/organizations/active-organization";
 
 const errorMessages: Record<string, string> = {
-  customer_required: "Seleccioná un cliente para una venta a crédito o con pago parcial.",
+  customer_required: "Seleccioná un cliente para generar la venta y el recibo.",
   cash_payment: "La venta al contado debe quedar pagada en su totalidad.",
   partial_payment: "El pago parcial debe ser mayor a cero y menor al total de la venta.",
   credit_payment: "Una venta a crédito no debe registrar un pago inicial.",
@@ -19,16 +20,21 @@ const errorMessages: Record<string, string> = {
 };
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { supabase, organizationId } = await requireActiveOrganization();
+  const { supabase, organizationId, userId } = await requireActiveOrganization();
   const params = await searchParams;
 
-  const [{ data: products }, { data: customers }, { data: branches }, { data: sales }] = await Promise.all([
+  const [{ data: products }, { data: customers }, { data: branches }, { data: sales }, { data: memberships }] = await Promise.all([
     supabase.from("products").select("id,code,name,sale_price,tax_rate,unit").eq("organization_id", organizationId).eq("status", "ACTIVE").is("deleted_at", null).order("name"),
     supabase.from("customers").select("id,name,customer_code").eq("organization_id", organizationId).eq("status", "ACTIVE").is("deleted_at", null).order("name"),
     supabase.from("branches").select("id,name").eq("organization_id", organizationId).eq("status", "ACTIVE").is("deleted_at", null).order("is_main", { ascending: false }),
     supabase.from("sales").select("id,sale_number,sale_type,status,payment_status,sold_at,total,amount_paid,balance_due,customers(name)").eq("organization_id", organizationId).order("sold_at", { ascending: false }).limit(50),
+    supabase.from("organization_members").select("organization_id,organizations(name)").eq("user_id",userId).eq("status","ACTIVE").is("deleted_at",null),
   ]);
 
+  const organizationOptions=(memberships||[]).map(m=>({
+    id:m.organization_id,
+    name:(m.organizations as unknown as {name:string}|null)?.name||"Empresa"
+  }));
   const saleIds = (sales ?? []).map((sale) => sale.id);
   const { data: documentTracking } = saleIds.length
     ? await supabase.from("sale_document_tracking")
@@ -46,6 +52,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
     <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div><p className="text-sm text-neutral-500">Operación comercial</p><h1 className="text-2xl font-semibold">Ventas</h1><p className="mt-1 text-sm text-neutral-600">Contado, pago parcial o crédito; el saldo genera deuda y cuenta corriente automáticamente.</p></div>
       <Link href="/app/sales/export" className="liago-btn-secondary w-fit"><FileSpreadsheet className="h-4 w-4" /> Exportar Excel</Link>
+    </div>
+    <div className="mb-4 max-w-xl">
+      <ActiveOrganizationSwitcher activeId={organizationId} organizations={organizationOptions} destination="sales"/>
     </div>
     {params.created ? <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">Venta confirmada correctamente.</div> : null}
     {params.deleted ? <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">Venta eliminada definitivamente.</div> : null}
