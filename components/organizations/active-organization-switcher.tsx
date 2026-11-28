@@ -11,7 +11,6 @@ export function ActiveOrganizationSwitcher({
   activeId:string; organizations:OrganizationOption[]; destination?:"receipt"|"sales"|"current"; compact?:boolean
 }){
   const path=usePathname();
-  const [selected,setSelected]=useState(activeId);
   const [pending,setPending]=useState(false);
   if(organizations.length<2)return compact
     ?<span className="truncate text-xs font-semibold text-slate-700">{organizations[0]?.name||"Empresa"}</span>
@@ -28,14 +27,14 @@ export function ActiveOrganizationSwitcher({
     {!compact?<label htmlFor="organization-switcher-context" className="mb-1 block text-xs font-semibold text-slate-600">Empresa que emite el documento</label>:null}
     <input type="hidden" name="returnTo" value={returnTo}/>
     <select id={compact?undefined:"organization-switcher-context"} name="organizationId"
-      aria-label="Empresa activa" value={selected} disabled={pending}
+      aria-label="Empresa activa" defaultValue={activeId} disabled={pending}
       className={"liago-input w-full max-w-full text-sm "+(compact?"min-w-0 max-w-56 truncate":"")}
       onChange={e=>{
         const next=e.target.value;
         if(next===activeId)return;
-        if(!window.confirm("¿Cambiar de empresa? Los datos sin guardar en esta pantalla se perderán.")){setSelected(activeId);return;}
-        setSelected(next);setPending(true);
+        if(!window.confirm("¿Cambiar de empresa? Los datos sin guardar en esta pantalla se perderán.")){e.currentTarget.value=activeId;return;}
         e.currentTarget.form?.requestSubmit();
+        setPending(true);
       }}>
       {organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
     </select>
