@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { requireUser } from "@/lib/auth/require-user";
 import { SupportWidget } from "@/components/support/support-widget";
+import { ActiveOrganizationSwitcher } from "@/components/organizations/active-organization-switcher";
 import { FirstUseOnboarding } from "@/components/onboarding/first-use-onboarding";
 import { signOutAction } from "./actions";
 
@@ -61,13 +62,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   await supabase.rpc("touch_user_activity", { p_path: "/app" });
 
-  const [{ data: admin }, { data: subscription }, { data: onboarding }, { data: redemption }] = await Promise.all([
+  const [{ data: admin }, { data: subscription }, { data: onboarding }, { data: redemption }, { data: memberships }] = await Promise.all([
     supabase.from("platform_admins").select("role,status").eq("user_id", userId).eq("status", "ACTIVE").maybeSingle(),
     organizationId
       ? supabase.from("subscriptions").select("plan").eq("organization_id", organizationId).in("status", ["TRIALING", "ACTIVE", "PAST_DUE"]).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase.from("onboarding_progress").select("current_step,completed,skipped").eq("user_id", userId).maybeSingle(),
     supabase.from("invitation_redemptions").select("invitation_links(invitation_type)").eq("user_id", userId).order("redeemed_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("organization_members").select("organization_id,organizations(name)").eq("user_id",userId).eq("status","ACTIVE").is("deleted_at",null),
   ]);
 
   const isPlatformAdmin = Boolean(admin && ["SUPERADMIN", "ADMIN", "SUPPORT"].includes(admin.role));
@@ -75,6 +77,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const invitation = Array.isArray(redemption?.invitation_links) ? redemption?.invitation_links[0] : redemption?.invitation_links;
   const isTrial = invitation?.invitation_type === "TRIAL";
   const showOnboarding = onboarding && !onboarding.completed && !onboarding.skipped;
+  const organizationOptions = (memberships || []).map(m => {
+    const org = m.organizations as unknown as {name:string}|null;
+    return { id:m.organization_id, name:org?.name||"Empresa" };
+  });
 
   return (
     <div className="min-h-screen bg-[#f5f7fb] md:grid md:grid-cols-[272px_1fr] print:block print:min-h-0 print:bg-white">
@@ -132,7 +138,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </nav>
             </details>
           </div>
-          <div className="hidden text-sm text-slate-500 md:block">Gestión comercial simple, clara y segura.</div>
+          <div className="min-w-0 max-w-[45vw] flex-1 md:max-w-72">
+            {organizationId ? <ActiveOrganizationSwitcher activeId={organizationId} organizations={organizationOptions} compact/> : <span className="text-xs text-slate-500">Seleccioná tu empresa</span>}
+          </div>
           <div className="flex items-center gap-2">
             {isPlatformAdmin ? <Link href="/admin" className="liago-btn-secondary hidden lg:inline-flex"><ShieldCheck className="h-4 w-4" /> Admin</Link> : null}
             <Link href="/app/services/new" className="liago-btn-secondary hidden lg:inline-flex"><Wrench className="h-4 w-4" /> Servicio</Link>

@@ -2,11 +2,18 @@ import { Ban } from "lucide-react";
 import Link from "next/link";
 import { requireActiveOrganization } from "@/lib/organizations/active-organization";
 import { cancelPaymentAction } from "./actions";
+import { ActiveOrganizationSwitcher } from "@/components/organizations/active-organization-switcher";
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  const { supabase, organizationId, role } = await requireActiveOrganization();
+  const { supabase, organizationId, role, userId } = await requireActiveOrganization();
   const canCancel = ["OWNER", "ADMIN", "MANAGER"].includes(role);
+  const { data: memberships } = await supabase.from("organization_members")
+    .select("organization_id,organizations(name)").eq("user_id",userId).eq("status","ACTIVE").is("deleted_at",null);
+  const organizationOptions=(memberships||[]).map(m=>({
+    id:m.organization_id,
+    name:(m.organizations as unknown as {name:string}|null)?.name||"Empresa"
+  }));
   const { data: payments } = await supabase
     .from("payments")
     .select("id,payment_number,paid_at,amount,payment_method,reference,status,customers(name)")
@@ -18,6 +25,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
   return <div className="p-4 md:p-8">
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-neutral-500">Historial financiero</p><h1 className="text-2xl font-semibold">Cobros</h1><p className="mt-1 text-sm text-neutral-600">Pagos recibidos por ventas y deudas; las anulaciones revierten saldo y caja.</p></div><Link href="/app/sales?new=1" className="liago-btn-primary">Crear venta y emitir recibo</Link></div>
+    <div className="mb-4 max-w-xl">
+      <ActiveOrganizationSwitcher activeId={organizationId} organizations={organizationOptions} destination="receipt"/>
+    </div>
     {params.canceled ? <div className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Cobro anulado correctamente.</div> : null}
     {params.error ? <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">No se pudo anular el cobro: {String(params.error)}</div> : null}
     <div className="mb-6 rounded-xl border bg-white p-4 shadow-sm md:max-w-sm"><div className="text-sm text-neutral-500">Total confirmado mostrado</div><div className="mt-2 text-2xl font-semibold">{total.toLocaleString("es-PY")}</div></div>
