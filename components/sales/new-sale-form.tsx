@@ -56,9 +56,9 @@ export function NewSaleForm({ products, customers, branches }: { products: Produ
 
     <section className="rounded-xl border border-slate-200 bg-white p-3 md:p-4">
       <h3 className="mb-3 text-sm font-bold text-slate-900">1. Cliente y operación</h3>
-      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="sm:col-start-2 xl:col-start-2"><label className="mb-1 block text-xs font-semibold text-slate-600">Sucursal *</label><select name="branch_id" required defaultValue={branches.length===1?branches[0].id:""} className="liago-input w-full"><option value="">Seleccionar sucursal</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
+      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="sm:row-span-2 xl:row-span-2"><CustomerPicker customers={customers} value={customerId} onChange={setCustomerId}/></div>
+      <div className="sm:col-start-2 xl:col-start-2"><label className="mb-1 block text-xs font-semibold text-slate-600">Sucursal *</label><select name="branch_id" required defaultValue={branches.length===1?branches[0].id:""} className="liago-input w-full"><option value="">Seleccionar sucursal</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
       <div><label className="mb-1 block text-xs font-semibold text-slate-600">Tipo de venta</label><select name="sale_type" value={saleType} onChange={(e) => { setSaleType(e.target.value as SaleType); setPartialPaid(""); }} className="liago-input w-full">
         <option value="CASH">Contado</option><option value="PARTIAL">Pago parcial</option><option value="CREDIT">Crédito</option>
       </select></div>
