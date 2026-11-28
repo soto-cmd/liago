@@ -13,7 +13,7 @@ export default async function QuotationDetail({params,searchParams}:{params:Prom
  const {supabase,organizationId,organization,role}=await requireActiveOrganization();
  const canWrite=["OWNER","ADMIN","MANAGER","SELLER","CASHIER"].includes(role);
  const [{data:q},{data:items},{data:company},{data:branches}]=await Promise.all([
-  supabase.from("quotations").select("id,number,issued_at,event_name,event_date,event_location,event_time,included_services,payment_terms,payment_methods,bank_details,notes,currency,subtotal,total,deposit,status,sale_id,accepted_at,customers(name,phone,whatsapp,email,address,city)").eq("id",id).eq("organization_id",organizationId).maybeSingle(),
+  supabase.from("quotations").select("id,number,issued_at,event_name,event_date,event_segments,event_location,event_time,included_services,payment_terms,payment_methods,bank_details,notes,currency,subtotal,total,deposit,status,sale_id,accepted_at,customers(name,phone,whatsapp,email,address,city)").eq("id",id).eq("organization_id",organizationId).maybeSingle(),
   supabase.from("quotation_items").select("id,description,quantity,unit_price,line_total").eq("quotation_id",id).eq("organization_id",organizationId),
   supabase.from("organizations").select("name,legal_name,phone,email,address,city,logo_url").eq("id",organizationId).maybeSingle(),
   supabase.from("branches").select("id,name").eq("organization_id",organizationId).eq("status","ACTIVE").is("deleted_at",null).order("is_main",{ascending:false})
@@ -25,7 +25,15 @@ export default async function QuotationDetail({params,searchParams}:{params:Prom
  const issued=new Date(q.issued_at).toLocaleDateString("es-PY",{timeZone:"America/Asuncion"});
  const isAM=organization.name.toLowerCase().includes("a&m estudio");
  const logo=company?.logo_url || (isAM?"/am-estudio-logo.svg":null);
- const includes=(q.included_services||"").split(/\r?\n/).map((s:string)=>s.trim()).filter(Boolean);
+ const savedIncludes=(q.included_services||"").split(/\r?\n/).map((s:string)=>s.trim()).filter(Boolean);
+ const includes=[...new Map(savedIncludes.map(v=>{
+   const cleaned=v==="Video del evento"?"Video resumen del evento":v;
+   return [cleaned.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es"),cleaned] as const;
+ })).values()].filter(v=>v!=="Entrega de fotografías en formato digital" ||
+   !savedIncludes.some(s=>["Fotos digitales por WhatsApp","Fotos digitales por Google Drive"].includes(s)));
+ const eventSegments=Array.isArray(q.event_segments)
+   ?(q.event_segments as Array<{date:string;description:string}>).filter(x=>x&&typeof x.date==="string")
+   :[];
  const code="COT-"+new Date(q.issued_at).getFullYear()+"-"+String(q.number).padStart(6,"0");
  const filename="Cotizacion-"+q.number+"_"+(customer?.name||"Cliente").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-")+".pdf";
  return <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-8 print:max-w-none print:p-0">
@@ -65,7 +73,7 @@ export default async function QuotationDetail({params,searchParams}:{params:Prom
    <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-xl font-black tracking-tight">COTIZACIÓN {q.number}</h2><p className="text-xs text-slate-600">Fecha: {issued}</p></div>
    <section className="mt-5 grid grid-cols-2 gap-0 text-sm">
     <div><h3 className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#a58a4c]">Cliente</h3><div className="min-h-24 border border-slate-300 p-3"><strong>{customer?.name||"—"}</strong><p className="mt-1 text-xs text-slate-500">{customer?.phone||customer?.whatsapp||""}</p></div></div>
-    <div><h3 className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#a58a4c]">Evento</h3><div className="min-h-24 border border-l-0 border-slate-300 p-3 text-xs"><p>{q.event_name?"Evento: "+q.event_name:""}</p><p>{q.event_date?"Fecha: "+date(q.event_date):""}</p><p>{q.event_time?"Horario: "+q.event_time:""}</p><p>{q.event_location?"Ciudad / lugar: "+q.event_location:""}</p></div></div>
+    <div><h3 className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#a58a4c]">Evento</h3><div className="min-h-24 border border-l-0 border-slate-300 p-3 text-xs"><p>{q.event_name?"Evento: "+q.event_name:""}</p>{eventSegments.length? <div className="mt-1 space-y-1">{eventSegments.map((part,i)=><p key={i} className="leading-5"><strong>{eventSegments.length>1?"Parte "+(i+1)+": ":"Fecha: "}</strong>{date(part.date)}{part.description?" · "+part.description:""}</p>)}</div> : <p>{q.event_date?"Fecha: "+date(q.event_date):""}</p>}<p>{q.event_time?"Horario: "+q.event_time:""}</p><p>{q.event_location?"Ciudad / lugar: "+q.event_location:""}</p></div></div>
    </section>
    <section className="mt-6"><h3 className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#a58a4c]">Servicios</h3>
     <table className="w-full border-collapse text-sm"><thead><tr className="bg-[#222] text-white"><th className="p-2 text-left">Descripción</th><th className="w-16 p-2 text-right">Cant.</th><th className="w-32 p-2 text-right">Importe</th></tr></thead>
