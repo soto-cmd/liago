@@ -30,5 +30,12 @@ export async function setActiveOrganizationAction(formData: FormData) {
     maxAge: 60 * 60 * 24 * 365,
   });
 
-  redirect("/app");
+  // Retornar al módulo de origen sin permitir redirecciones externas.
+  const requested = String(formData.get("returnTo") || "");
+  const allowed = new Set([
+    "/app", "/app/sales", "/app/sales?new=1", "/app/payments",
+    "/app/quotations", "/app/quotations?new=1", "/app/customers",
+    "/app/services", "/app/products"
+  ]);
+  redirect(allowed.has(requested) ? requested : "/app");
 }
