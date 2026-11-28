@@ -17,7 +17,7 @@ export default async function EditQuotationPage({
   .eq("organization_id",organizationId).eq("status","ACTIVE").is("deleted_at",null).order("name");
  if(photographyOnly)productsQuery.eq("item_type","SERVICE");
  const [{data:quotation},{data:items},{data:customers},{data:products},{data:places},{data:recent}]=await Promise.all([
-  supabase.from("quotations").select("id,customer_id,event_name,event_date,event_time,event_location,included_services,payment_terms,payment_methods,bank_details,notes,status,sale_id,number")
+  supabase.from("quotations").select("id,customer_id,event_name,event_date,event_segments,event_time,event_location,included_services,payment_terms,payment_methods,bank_details,notes,status,sale_id,number")
     .eq("id",id).eq("organization_id",organizationId).maybeSingle(),
   supabase.from("quotation_items").select("product_id,description,quantity,unit_price").eq("quotation_id",id).eq("organization_id",organizationId),
   supabase.from("customers").select("id,name,customer_code,phone,whatsapp,city").eq("organization_id",organizationId).eq("status","ACTIVE").is("deleted_at",null).order("name"),
