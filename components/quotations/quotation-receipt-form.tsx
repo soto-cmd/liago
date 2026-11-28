@@ -22,7 +22,7 @@ export function QuotationReceiptForm({
     <input type="hidden" name="quotation_id" value={quotationId}/>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="text-sm font-semibold text-slate-700">Sucursal *
-        <select name="branch_id" required className="liago-input mt-1"><option value="">Elegir sucursal</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
+        <select name="branch_id" required defaultValue={branches.length===1?branches[0].id:""} className="liago-input mt-1"><option value="">Elegir sucursal</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
       </label>
       <label className="text-sm font-semibold text-slate-700">Monto efectivamente cobrado ({currency}) *
         <input name="amount_paid" required type="number" min="0" max={total} step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} className="liago-input mt-1"/>
