@@ -21,7 +21,7 @@ begin
  for v in select value from jsonb_array_elements(p_segments) loop
    if jsonb_typeof(v)<>'object' then raise exception 'Parte inválida'; end if;
    v_date:=v->>'date'; v_desc:=v->>'description';
-   if v_date is null or v_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}
+   if v_date is null or v_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
      or to_char(to_date(v_date,'YYYY-MM-DD'),'YYYY-MM-DD')<>v_date
      or coalesce(length(v_desc),0)>180 or jsonb_typeof(v->'description') is distinct from 'string'
    then raise exception 'Fecha o descripción inválida'; end if;
