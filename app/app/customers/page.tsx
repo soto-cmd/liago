@@ -55,7 +55,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
 
         {params.archived ? <div role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">Contacto eliminado de la lista. Se conservó su historial.</div> : null}
         {params.created ? <div className="mb-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">Cliente guardado correctamente.</div> : null}
-        {params.error ? <div className="mb-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm font-semibold text-red-700">No se pudo guardar el cliente.</div> : null}
+        {params.error ? <div className="mb-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm font-semibold text-red-700">{params.error === "duplicate_name" ? "Ya existe un cliente con ese nombre. Buscalo en la lista antes de crear otro." : "No se pudo guardar el cliente."}</div> : null}
 
         {customersError ? <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">No se pudo consultar la base de clientes. Volvé a intentarlo; no se modificaron los datos.</p> : null}
         <div className="liago-card mb-5 p-4">

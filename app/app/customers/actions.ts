@@ -23,8 +23,16 @@ function creditLimit(formData: FormData) {
 
 export async function createCustomerAction(formData: FormData) {
   const { supabase, organizationId } = await requireActiveOrganization();
-  const name = String(formData.get("name") || "").trim();
+  const name = String(formData.get("name") || "").trim().replace(/\s+/g, " ");
   if (!name) redirect("/app/customers?error=required");
+  const pattern = name.split(" ").map(part => part.replace(/[%_\\]/g, ch => "\\" + ch)).join("%");
+  const { data: existing, error: lookupError } = await supabase.from("customers")
+    .select("id,name,tax_id").eq("organization_id", organizationId).is("deleted_at", null)
+    .ilike("name", pattern).limit(100);
+  if (lookupError) redirect("/app/customers?error=save");
+  const taxId = text(formData, "tax_id");
+  const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
+  if (existing?.some(c => normalize(c.name) === normalize(name) && (!taxId || !c.tax_id || normalize(c.tax_id) === normalize(taxId)))) redirect("/app/customers?error=duplicate_name");
 
   const { data, error } = await supabase.from("customers").insert({
     organization_id: organizationId,
