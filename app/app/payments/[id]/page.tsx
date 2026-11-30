@@ -11,7 +11,7 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
   const {id}=await params;
   const {supabase,organizationId,organization,role}=await requireActiveOrganization();
   const [{data:payment},{data:company},{data:allocations}]=await Promise.all([
-    supabase.from("payments").select("id,organization_id,payment_number,paid_at,document_date,amount,payment_method,reference,notes,status,sale_id,customer_id,customers(name,tax_id,phone,whatsapp,email,address),branches(name,address)").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
+    supabase.from("payments").select("id,organization_id,payment_number,paid_at,document_date,amount,payment_method,reference,notes,status,sale_id,customer_id,customers(name,tax_id,phone,whatsapp,email,address)").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
     supabase.from("organizations").select("name,address,city,phone,email,logo_url,currency").eq("id",organizationId).maybeSingle(),
     supabase.from("payment_allocations").select("debt_id,amount,debts(sale_id)").eq("organization_id",organizationId).eq("payment_id",id).limit(10),
   ]);
@@ -21,7 +21,6 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
     .select("id,name,customer_code,phone,whatsapp").eq("organization_id",organizationId)
     .eq("status","ACTIVE").is("deleted_at",null).order("name"):{data:null};
   const customer=payment.customers as unknown as {name:string;tax_id:string|null;phone:string|null;whatsapp:string|null;email:string|null;address:string|null}|null;
-  const branch=payment.branches as unknown as {name:string;address:string|null}|null;
   const linkedDebt=allocations?.[0]?.debts as unknown as {sale_id:string|null}|null;
   const allocationSaleIds=[...new Set((allocations||[]).map(a=>(a.debts as unknown as {sale_id:string|null}|null)?.sale_id).filter(Boolean))];
   const saleId=payment.sale_id || (allocationSaleIds.length===1?linkedDebt?.sale_id:null) || null;
@@ -71,7 +70,7 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
       {payment.status==="CANCELED"?<div className="mb-5 border-2 border-red-500 p-3 text-center font-black text-red-700">RECIBO ANULADO</div>:null}
       <div className="grid gap-5 text-sm sm:grid-cols-2">
         <div><h3 className="mb-2 text-xs font-bold uppercase text-emerald-700">Recibimos de</h3><p className="text-base font-bold">{customer?.name||"Cliente"}</p><p>{customer?.tax_id||""}</p><p>{customer?.phone||customer?.whatsapp||""}</p><p>{customer?.email||""}</p><p>{customer?.address||""}</p></div>
-        <div><h3 className="mb-2 text-xs font-bold uppercase text-emerald-700">Detalle del cobro</h3><p>Medio: <strong>{methodNames[payment.payment_method]||payment.payment_method}</strong></p><p>Sucursal: {branch?.name||"Casa central"}</p><p>Referencia: {payment.reference||"—"}</p>{quotation?<p>Cotización origen: <strong>N° {quotation.number}</strong></p>:null}{sale?<p>Comprobante: <strong>COM-{String(sale.sale_number).padStart(6,"0")}</strong></p>:null}</div>
+        <div><h3 className="mb-2 text-xs font-bold uppercase text-emerald-700">Detalle del cobro</h3><p>Medio: <strong>{methodNames[payment.payment_method]||payment.payment_method}</strong></p><p>Referencia: {payment.reference||"—"}</p>{quotation?<p>Cotización origen: <strong>N° {quotation.number}</strong></p>:null}{sale?<p>Comprobante: <strong>COM-{String(sale.sale_number).padStart(6,"0")}</strong></p>:null}</div>
       </div>
       <section className="my-7 overflow-hidden rounded-lg border border-emerald-100 print:break-inside-avoid">
         <div className="bg-emerald-800 px-4 py-3 text-sm font-semibold text-white">Resumen del pago</div>
