@@ -94,14 +94,15 @@ export default async function SaleDetailPage({
       <p className="mb-4 text-xs text-slate-500 print:hidden">El correo se prepara en tu aplicación de email. Revisá el destinatario y adjuntá el PDF guardado con el botón «Guardar como PDF» antes de enviarlo. La proforma no sustituye una factura tributaria.</p>
       {messages.tracking_saved ? <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Seguimiento actualizado correctamente.</div> : null}
       {messages.tracking_error ? <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">No se pudo actualizar el seguimiento. Para marcar un correo como enviado, escribí ENVIADO y verificá el destinatario. Para una factura externa, ingresá el número de factura.</div> : null}
-      <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="text-base font-bold text-slate-950">Seguimiento del comprobante</h2><p className="text-xs text-slate-500">Los estados se registran por separado del pago. Preparar un correo no significa enviarlo.</p></div>
+      <details className="group mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm print:hidden" >
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <div><h2 className="flex items-center gap-2 text-base font-bold text-slate-950">Seguimiento del comprobante <span className="text-xs font-normal text-blue-700 group-open:hidden">Mostrar opciones ▾</span><span className="hidden text-xs font-normal text-blue-700 group-open:inline">Ocultar opciones ▴</span></h2><p className="text-xs text-slate-500">Los estados se registran por separado del pago. Preparar un correo no significa enviarlo.</p></div>
           <div className="flex flex-wrap gap-2 text-xs font-semibold">
             <span className="rounded-full bg-blue-50 px-3 py-1.5 text-blue-700">{tracking?.document_status === "EXTERNAL_INVOICE" ? "Factura externa registrada" : tracking?.document_status === "RECEIPT" ? "Comprobante emitido" : tracking?.document_status === "PROFORMA" ? "Proforma preparada" : "Documento pendiente"}</span>
             <span className={tracking?.email_status === "SENT" ? "rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700" : "rounded-full bg-slate-100 px-3 py-1.5 text-slate-600"}>{tracking?.email_status === "SENT" ? "Correo enviado" : tracking?.email_status === "PREPARED" ? "Correo preparado" : "Correo pendiente"}</span>
           </div>
-        </div>
+        </summary>
+        <div className="mt-4">
         {tracking?.email_status === "SENT" ? <p className="mb-3 text-xs text-slate-600">Enviado a: {tracking.email_recipient}{tracking.email_sent_at ? ` · ${new Date(tracking.email_sent_at).toLocaleString("es-PY", {timeZone:"America/Asuncion"})}` : ""}{tracking.email_reference ? ` · Referencia: ${tracking.email_reference}` : ""}</p> : null}
         {canManage && sale.status !== "CANCELED" ? <div className="grid gap-4 lg:grid-cols-2">
           <form action={setSaleDocumentStatusAction} className="space-y-2 rounded-lg border border-slate-200 p-3">
@@ -136,7 +137,8 @@ export default async function SaleDetailPage({
             <p className="text-xs text-slate-500">Gmail se abre con el mensaje preparado, sin enviarlo. Adjuntá manualmente el archivo {pdfFilename}. Si modificás el destinatario arriba, guardá el cambio antes de preparar el correo.</p>
           </form>
         </div> : null}
-      </section>
+        </div>
+      </details>
       {sourceQuotation ? <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm print:hidden"><span>Comprobante generado desde cotización N° <strong>{String(sourceQuotation.number).padStart(4,"0")}</strong></span><Link href={"/app/quotations/"+sourceQuotation.id} className="font-bold text-blue-700 underline underline-offset-2">Ver cotización original</Link></div> : null}
       {messages.created ? <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 print:hidden">Venta confirmada correctamente.</div> : null}
       {messages.date_updated ? <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 print:hidden">Fecha actualizada correctamente.</div> : null}
