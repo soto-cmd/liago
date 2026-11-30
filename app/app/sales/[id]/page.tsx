@@ -37,7 +37,7 @@ export default async function SaleDetailPage({
   const [{ data: sale }, { data: items }, { data: debt }, { data: payments }, { data: tracking }, { data: sourceQuotation }] = await Promise.all([
     supabase
       .from("sales")
-      .select("id,sale_number,sale_type,status,payment_status,sold_at,due_date,subtotal,discount_total,tax_total,total,amount_paid,balance_due,payment_method,reference,notes,customers(id,name,tax_id,phone,whatsapp,email,address,next_payment_day),branches(id,name,address)")
+      .select("id,sale_number,sale_type,status,payment_status,sold_at,due_date,subtotal,discount_total,tax_total,total,amount_paid,balance_due,payment_method,reference,notes,customers(id,name,tax_id,phone,whatsapp,email,address,next_payment_day)")
       .eq("id", id)
       .eq("organization_id", organizationId)
       .maybeSingle(),
@@ -50,7 +50,6 @@ export default async function SaleDetailPage({
 
   if (!sale) notFound();
   const customer = sale.customers as unknown as { id:string; name:string; tax_id:string|null; phone:string|null; whatsapp:string|null; email:string|null; address:string|null; next_payment_day:number|null } | null;
-  const branch = sale.branches as unknown as { id:string; name:string; address:string|null } | null;
   const currency = organization.currency || "PYG";
   const isAMStudio = organization.name.toLowerCase().includes("a&m estudio fotografico");
   const isServiceReceipt = Boolean(items?.length) && (items || []).every((item) => {
@@ -154,7 +153,7 @@ export default async function SaleDetailPage({
             <div className="min-w-0 flex-1">
               {isAMStudio ? <img src="/am-estudio-logo.svg" alt="A&M Estudio Fotográfico" className="mb-3 h-auto w-52 max-w-full" /> : <div className="text-2xl font-extrabold tracking-tight text-slate-950">{issuer}</div>}
               {isAMStudio ? <div className="text-sm font-semibold text-slate-900">{organization.name}</div> : null}
-              <p className="mt-2 text-xs leading-relaxed text-slate-500">{branch?.name || "Casa central"}{branch?.address ? ` · ${branch.address}` : ""}</p>
+              
             </div>
             <div className="min-w-[185px] text-right">
               <p className="text-2xl font-black uppercase tracking-[0.12em] text-emerald-800 print:text-xl">{proforma ? "PROFORMA" : "COMPROBANTE"}</p>

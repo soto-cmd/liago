@@ -25,7 +25,7 @@ export function NewPurchaseForm({ products, suppliers, branches }: { products:Pr
   return <form action={receivePurchaseAction} className="space-y-5">
     <input type="hidden" name="items_json" value={JSON.stringify(items.map(({product_id,quantity,unit_cost,discount,tax_rate})=>({product_id,quantity,unit_cost,discount,tax_rate})))} />
     <div className="grid gap-3 md:grid-cols-4">
-      <select name="branch_id" required className="rounded-lg border px-3 py-2 text-sm"><option value="">Sucursal *</option>{branches.map((b)=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
+      <input type="hidden" name="branch_id" value={branches[0]?.id||""}/>
       <select name="supplier_id" required className="rounded-lg border px-3 py-2 text-sm"><option value="">Proveedor *</option>{suppliers.map((s)=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
       <select name="purchase_type" className="rounded-lg border px-3 py-2 text-sm"><option value="CASH">Contado</option><option value="PARTIAL">Pago parcial</option><option value="CREDIT">Crédito</option></select>
       <input name="due_date" type="date" className="rounded-lg border px-3 py-2 text-sm" />

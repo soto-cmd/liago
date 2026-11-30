@@ -11,7 +11,7 @@ const errorMessages: Record<string, string> = {
   partial_payment: "El pago parcial debe ser mayor a cero y menor al total de la venta.",
   credit_payment: "Una venta a crédito no debe registrar un pago inicial.",
   credit_limit: "El cliente superó su límite de crédito.",
-  branch: "Seleccioná una sucursal válida.",
+  branch: "No se pudo identificar la configuración operativa de la empresa.",
   items: "Agregá al menos un producto o servicio con una cantidad válida.",
   not_allowed: "No tenés permisos para realizar esta acción.",
   not_found: "No se encontró la venta.",
