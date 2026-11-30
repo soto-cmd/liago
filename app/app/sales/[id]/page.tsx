@@ -146,7 +146,8 @@ export default async function SaleDetailPage({
 
 
       <style>{`@media print { @page { size: A4 portrait; margin: 12mm; } .liago-invoice { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .liago-invoice section, .liago-invoice footer, .liago-invoice tr { break-inside: avoid; } }`}</style>
-      <article id="sale-document" className="liago-invoice mx-auto max-w-4xl overflow-hidden rounded-xl border border-emerald-100 bg-white text-slate-900 shadow-lg print:m-0 print:w-full print:max-w-none print:rounded-none print:border-0 print:shadow-none">
+      {["OWNER","ADMIN"].includes(role)?<div className="mb-3 flex flex-wrap gap-2 print:hidden"><Link href={"/app/settings?back="+encodeURIComponent("/app/sales/"+sale.id)} className="liago-btn-secondary">Editar datos de la empresa</Link></div>:null}
+<article id="sale-document" className="liago-invoice mx-auto max-w-4xl overflow-hidden rounded-xl border border-emerald-100 bg-white text-slate-900 shadow-lg print:m-0 print:w-full print:max-w-none print:rounded-none print:border-0 print:shadow-none">
         <div className="h-3 bg-emerald-700 print:h-2" />
         <div className="px-7 pb-7 pt-8 sm:px-10 print:px-0 print:pb-0 print:pt-5">
           <header className="mb-8 flex flex-wrap items-start justify-between gap-7 print:mb-6">
