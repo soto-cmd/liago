@@ -4,7 +4,7 @@ import { requirePlatformAdmin } from "@/lib/admin/require-platform-admin";
 const plans = [
   { name: "FREE", price: "Gs. 0", users: "1 usuario", summary: "Inicio y prueba", features: ["Productos y servicios", "Clientes y proveedores", "Ventas y caja", "Inventario básico"] },
   { name: "BASIC", price: "Gs. 50.000", users: "Hasta 3 usuarios", summary: "Emprendimientos activos", features: ["Todo FREE", "Compras y gastos", "Cobranzas", "Reportes comerciales"] },
-  { name: "PRO", price: "Gs. 80.000", users: "Hasta 10 usuarios", summary: "Negocios en crecimiento", features: ["Todo BASIC", "Más sucursales", "Reportes avanzados", "Auditoría y trazabilidad"] },
+  { name: "PRO", price: "Gs. 80.000", users: "Hasta 10 usuarios", summary: "Negocios en crecimiento", features: ["Todo BASIC", "Reportes avanzados", "Auditoría y trazabilidad"] },
   { name: "BUSINESS", price: "Gs. 120.000", users: "Hasta 25 usuarios", summary: "Operaciones más amplias", features: ["Todo PRO", "Multiempresa avanzada", "Mayor capacidad", "Atención personalizada"] },
 ] as const;
 

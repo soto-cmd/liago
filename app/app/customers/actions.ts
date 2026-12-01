@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireActiveOrganization } from "@/lib/organizations/active-organization";
+import { checkCustomerDuplicate, normalizeCustomerIdentity } from "@/lib/customers/duplicate";
 
 function text(formData: FormData, key: string) {
   const value = String(formData.get(key) || "").trim();
@@ -24,15 +25,11 @@ function creditLimit(formData: FormData) {
 export async function createCustomerAction(formData: FormData) {
   const { supabase, organizationId } = await requireActiveOrganization();
   const name = String(formData.get("name") || "").trim().replace(/\s+/g, " ");
-  if (!name) redirect("/app/customers?error=required");
-  const pattern = name.split(" ").map(part => part.replace(/[%_\\]/g, ch => "\\" + ch)).join("%");
-  const { data: existing, error: lookupError } = await supabase.from("customers")
-    .select("id,name,tax_id").eq("organization_id", organizationId).is("deleted_at", null)
-    .ilike("name", pattern).limit(100);
-  if (lookupError) redirect("/app/customers?error=save");
+  if (!name || name.length > 150) redirect("/app/customers?error=required");
   const taxId = text(formData, "tax_id");
-  const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
-  if (existing?.some(c => normalize(c.name) === normalize(name) && (!taxId || !c.tax_id || normalize(c.tax_id) === normalize(taxId)))) redirect("/app/customers?error=duplicate_name");
+  const lookup = await checkCustomerDuplicate(supabase, organizationId, name, taxId);
+  if (lookup.error) redirect("/app/customers?error=save");
+  if (lookup.duplicate) redirect("/app/customers?error=duplicate_name");
 
   const { data, error } = await supabase.from("customers").insert({
     organization_id: organizationId,
@@ -60,8 +57,20 @@ export async function updateCustomerAction(formData: FormData) {
   if (!["OWNER", "ADMIN", "MANAGER", "SELLER", "CASHIER"].includes(role)) redirect("/app/customers?error=not_allowed");
 
   const customerId = String(formData.get("customer_id") || "");
-  const name = String(formData.get("name") || "").trim();
+  const name = String(formData.get("name") || "").trim().replace(/\s+/g, " ");
   if (!/^[0-9a-f-]{36}$/i.test(customerId) || !name || name.length > 150) redirect("/app/customers?error=required");
+
+  const taxId = text(formData, "tax_id");
+  const { data: current, error: currentError } = await supabase.from("customers").select("name,tax_id")
+    .eq("id", customerId).eq("organization_id", organizationId).is("deleted_at", null).maybeSingle();
+  if (currentError || !current) redirect(`/app/customers/${customerId}?error=save`);
+  // Allow amendments to other fields of historical duplicates, but never introduce another duplicate identity.
+  if (normalizeCustomerIdentity(current.name) !== normalizeCustomerIdentity(name)
+    || normalizeCustomerIdentity(current.tax_id || "") !== normalizeCustomerIdentity(taxId || "")) {
+    const lookup = await checkCustomerDuplicate(supabase, organizationId, name, taxId, customerId);
+    if (lookup.error) redirect(`/app/customers/${customerId}?error=save`);
+    if (lookup.duplicate) redirect(`/app/customers/${customerId}?error=duplicate_name`);
+  }
 
   const { data: updated, error } = await supabase.from("customers").update({
     customer_code: text(formData, "customer_code"),
@@ -74,6 +83,7 @@ export async function updateCustomerAction(formData: FormData) {
     address: text(formData, "address"),
     city: text(formData, "city"),
     credit_limit: creditLimit(formData),
+    next_payment_day: paymentDay(formData),
     notes: text(formData, "notes"),
   }).eq("id", customerId).eq("organization_id", organizationId).is("deleted_at", null).select("id").maybeSingle();
 

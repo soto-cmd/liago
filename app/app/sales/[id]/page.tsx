@@ -34,7 +34,7 @@ export default async function SaleDetailPage({
   const canManage = ["OWNER", "ADMIN", "MANAGER"].includes(role);
   const canDelete = ["OWNER", "ADMIN"].includes(role);
 
-  const [{ data: sale }, { data: items }, { data: debt }, { data: payments }, { data: tracking }, { data: sourceQuotation }] = await Promise.all([
+  const [{ data: sale }, { data: items }, { data: debt }, { data: payments }, { data: tracking }, { data: sourceQuotation }, { data: company }] = await Promise.all([
     supabase
       .from("sales")
       .select("id,sale_number,sale_type,status,payment_status,sold_at,due_date,subtotal,discount_total,tax_total,total,amount_paid,balance_due,payment_method,reference,notes,customers(id,name,tax_id,phone,whatsapp,email,address,next_payment_day)")
@@ -46,12 +46,14 @@ export default async function SaleDetailPage({
     supabase.from("payments").select("id,payment_number,paid_at,amount,payment_method,status,reference").eq("organization_id", organizationId).eq("sale_id", id).order("paid_at", { ascending: true }),
     supabase.from("sale_document_tracking").select("document_status,document_recorded_at,external_invoice_number,email_status,email_recipient,email_sent_at,email_reference").eq("organization_id", organizationId).eq("sale_id", id).maybeSingle(),
     supabase.from("quotations").select("id,number").eq("organization_id", organizationId).eq("sale_id", id).maybeSingle(),
+    supabase.from("organizations").select("name,legal_name,tax_id,phone,whatsapp,email,address,city,logo_url").eq("id", organizationId).is("deleted_at", null).maybeSingle(),
   ]);
 
   if (!sale) notFound();
   const customer = sale.customers as unknown as { id:string; name:string; tax_id:string|null; phone:string|null; whatsapp:string|null; email:string|null; address:string|null; next_payment_day:number|null } | null;
   const currency = organization.currency || "PYG";
-  const isAMStudio = organization.name.toLowerCase().includes("a&m estudio fotografico");
+  const isAMStudio = organization.name.toLowerCase().includes("a&m estudio");
+  const companyLogo = company?.logo_url || (isAMStudio ? "/am-estudio-logo.svg" : null);
   const isServiceReceipt = Boolean(items?.length) && (items || []).every((item) => {
     const product = item.products as unknown as { unit: string } | null;
     return (product?.unit || "").toUpperCase() === "SERVICIO";
@@ -139,6 +141,7 @@ export default async function SaleDetailPage({
         </div>
       </details>
       {sourceQuotation ? <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm print:hidden"><span>Comprobante generado desde cotización N° <strong>{String(sourceQuotation.number).padStart(4,"0")}</strong></span><Link href={"/app/quotations/"+sourceQuotation.id} className="font-bold text-blue-700 underline underline-offset-2">Ver cotización original</Link></div> : null}
+      {messages.company_updated ? <div role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 print:hidden">Datos de la empresa actualizados correctamente.</div> : null}
       {messages.created ? <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 print:hidden">Venta confirmada correctamente.</div> : null}
       {messages.date_updated ? <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 print:hidden">Fecha actualizada correctamente.</div> : null}
       {messages.canceled ? <div className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800 print:hidden">Venta anulada y movimientos revertidos.</div> : null}
@@ -152,8 +155,14 @@ export default async function SaleDetailPage({
         <div className="px-7 pb-7 pt-8 sm:px-10 print:px-0 print:pb-0 print:pt-5">
           <header className="mb-8 flex flex-wrap items-start justify-between gap-7 print:mb-6">
             <div className="min-w-0 flex-1">
-              {isAMStudio ? <img src="/am-estudio-logo.svg" alt="A&M Estudio Fotográfico" className="mb-3 h-auto w-52 max-w-full" /> : <div className="text-2xl font-extrabold tracking-tight text-slate-950">{issuer}</div>}
-              {isAMStudio ? <div className="text-sm font-semibold text-slate-900">{organization.name}</div> : null}
+              {companyLogo ? <img src={companyLogo} alt="Logotipo de la empresa" className="mb-3 h-auto max-h-20 w-52 max-w-full object-contain object-left" /> : null}
+              <div className={companyLogo?"text-sm font-semibold text-slate-900":"text-2xl font-extrabold tracking-tight text-slate-950"}>{issuer}</div>
+              {company?.legal_name && company.legal_name !== issuer ? <p className="mt-1 text-xs text-slate-600">{company.legal_name}</p> : null}
+              {company?.tax_id ? <p className="mt-1 text-xs text-slate-600">RUC: {company.tax_id}</p> : null}
+              {company?.address || company?.city ? <p className="mt-1 text-xs text-slate-600">{[company.address,company.city].filter(Boolean).join(" · ")}</p> : null}
+              {company?.phone ? <p className="mt-1 text-xs text-slate-600">Tel.: {company.phone}</p> : null}
+              {company?.whatsapp && company.whatsapp !== company.phone ? <p className="mt-1 text-xs text-slate-600">WhatsApp: {company.whatsapp}</p> : null}
+              {company?.email ? <p className="mt-1 break-all text-xs text-slate-600">{company.email}</p> : null}
               
             </div>
             <div className="min-w-[185px] text-right">
@@ -222,20 +231,12 @@ export default async function SaleDetailPage({
 
           <section className="mb-7 flex justify-end print:mb-5">
             <div className="w-full max-w-sm border-t-2 border-emerald-700 pt-3 text-sm">
-              <div className="flex justify-between gap-4 py-1"><span className="text-slate-500">Subtotal</span><span className="tabular-nums">{money(sale.subtotal, currency)}</span></div>
-              {Number(sale.discount_total) > 0 ? <div className="flex justify-between gap-4 py-1"><span className="text-slate-500">Descuentos</span><span className="tabular-nums">-{money(sale.discount_total, currency)}</span></div> : null}
-              {Number(sale.tax_total) > 0 ? <div className="flex justify-between gap-4 py-1"><span className="text-slate-500">Impuestos</span><span className="tabular-nums">{money(sale.tax_total, currency)}</span></div> : null}
               <div className="mt-2 flex justify-between gap-4 bg-emerald-50 px-3 py-3 text-base font-extrabold text-emerald-900"><span>TOTAL</span><span className="tabular-nums">{money(sale.total, currency)}</span></div>
-              <div className="flex justify-between gap-4 px-3 py-2 text-xs"><span className="text-slate-500">Cobrado</span><span className="tabular-nums">{money(sale.amount_paid, currency)}</span></div>
+              <div className="flex justify-between gap-4 px-3 py-2 text-xs"><span className="text-slate-500">Pagado</span><span className="tabular-nums">{money(sale.amount_paid, currency)}</span></div>
               <div className="flex justify-between gap-4 border-t border-slate-200 px-3 py-2 text-xs font-bold"><span>Saldo pendiente</span><span className="tabular-nums">{money(sale.balance_due, currency)}</span></div>
             </div>
           </section>
 
-          {payments?.length ? <section className="mb-6 rounded-lg border border-slate-200 px-4 py-3 print:mb-4">
-            <h2 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-emerald-800">Detalle del pago</h2>
-            <div className="space-y-2 text-xs">{payments.map(p => <div key={p.id} className="flex items-center justify-between gap-4"><span><Link href={"/app/payments/"+p.id} className="font-bold text-blue-700 underline underline-offset-2 print:no-underline">REC-{String(p.payment_number).padStart(6,"0")}</Link> · {paymentMethodLabels[p.payment_method] || p.payment_method} · {recordStatusLabels[p.status] || p.status}</span><span className="whitespace-nowrap font-semibold tabular-nums">{money(p.amount,currency)}</span></div>)}</div>
-          </section> : null}
-          {debt ? <section className="mb-4 flex justify-between gap-4 border-b border-slate-100 pb-3 text-xs"><span>Deuda asociada · {paymentStatusLabels[debt.status] || debt.status}</span><span className="font-semibold">Saldo {money(debt.balance,currency)}</span></section> : null}
           {sale.notes ? <section className="mb-4 text-xs text-slate-600"><span className="font-bold text-slate-800">Notas:</span> {sale.notes}</section> : null}
           {sale.status === "CANCELED" ? <div className="mb-5 border-2 border-red-500 p-3 text-center font-bold uppercase text-red-700">VENTA ANULADA</div> : null}
 
@@ -246,6 +247,16 @@ export default async function SaleDetailPage({
           </footer>
         </div>
       </article>
+      {payments?.length || debt ? <details className="mx-auto mt-4 max-w-4xl rounded-xl border border-slate-200 bg-white p-4 print:hidden">
+        <summary className="cursor-pointer font-semibold text-slate-800">Historial de pagos y deuda</summary>
+        <div className="mt-3">
+          {payments?.length ? <section className="mb-6 rounded-lg border border-slate-200 px-4 py-3 print:mb-4">
+            <h2 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-emerald-800">Detalle del pago</h2>
+            <div className="space-y-2 text-xs">{payments.map(p => <div key={p.id} className="flex items-center justify-between gap-4"><span><Link href={"/app/payments/"+p.id} className="font-bold text-blue-700 underline underline-offset-2 print:no-underline">REC-{String(p.payment_number).padStart(6,"0")}</Link> · {paymentMethodLabels[p.payment_method] || p.payment_method} · {recordStatusLabels[p.status] || p.status}</span><span className="whitespace-nowrap font-semibold tabular-nums">{money(p.amount,currency)}</span></div>)}</div>
+          </section> : null}
+          {debt ? <section className="mb-4 flex justify-between gap-4 border-b border-slate-100 pb-3 text-xs"><span>Deuda asociada · {paymentStatusLabels[debt.status] || debt.status}</span></section> : null}
+        </div>
+      </details> : null}
     </div>
   );
 }

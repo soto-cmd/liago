@@ -134,6 +134,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 <Link href="/app/sales?new=1" className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100">Crear venta y recibo</Link>
                 <Link href="/app/payments" className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100">Mis recibos</Link>
                 <Link href="/app/organizations" className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100">Mis empresas</Link>
+                <Link href="/app/settings" className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100">Configuración</Link>
                 <Link href="/app/getting-started" className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100">Primeros pasos</Link>
               </nav>
             </details>

@@ -53,7 +53,6 @@ const plans = [
     features: [
       "Todo lo incluido en BASIC",
       "Hasta 10 usuarios",
-      "Más sucursales",
       "Reportes avanzados",
       "Auditoría y trazabilidad",
       "Mayor capacidad operativa",
@@ -64,13 +63,13 @@ const plans = [
     name: "BUSINESS",
     monthly: "Gs. 120.000",
     annual: "Gs. 1.200.000/año",
-    description: "Para empresas con varios equipos, sucursales o necesidades de administración más amplias.",
+    description: "Para empresas con varios equipos o necesidades de administración más amplias.",
     highlighted: false,
     features: [
       "Todo lo incluido en PRO",
       "Hasta 25 usuarios",
       "Administración multiempresa",
-      "Más sucursales y capacidad",
+      "Más capacidad",
       "Permisos y control ampliados",
       "Atención personalizada",
       "Configuración según la operación",
