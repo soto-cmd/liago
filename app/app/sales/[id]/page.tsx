@@ -1,3 +1,4 @@
+import { DocumentLogo } from "@/components/common/document-logo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Ban, FileText, ReceiptText, Trash2 } from "lucide-react";
@@ -155,7 +156,7 @@ export default async function SaleDetailPage({
         <div className="px-7 pb-7 pt-8 sm:px-10 print:px-0 print:pb-0 print:pt-5">
           <header className="mb-8 flex flex-wrap items-start justify-between gap-7 print:mb-6">
             <div className="min-w-0 flex-1">
-              {companyLogo ? <img src={companyLogo} alt="Logotipo de la empresa" className="mb-3 h-auto max-h-20 w-52 max-w-full object-contain object-left" /> : null}
+              <DocumentLogo src={companyLogo} fallback={isAMStudio?"/am-estudio-logo.svg":null} className="mb-3 h-auto max-h-20 w-52 max-w-full object-contain object-left" />
               <div className={companyLogo?"text-sm font-semibold text-slate-900":"text-2xl font-extrabold tracking-tight text-slate-950"}>{issuer}</div>
               {company?.legal_name && company.legal_name !== issuer ? <p className="mt-1 text-xs text-slate-600">{company.legal_name}</p> : null}
               {company?.tax_id ? <p className="mt-1 text-xs text-slate-600">RUC: {company.tax_id}</p> : null}

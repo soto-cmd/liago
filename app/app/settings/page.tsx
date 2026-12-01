@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CompanyLogoField } from "@/components/settings/company-logo-field";
 import { requireActiveOrganization } from "@/lib/organizations/active-organization";
 import { updateCompanyProfile } from "./actions";
 
@@ -42,12 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 maxLength={key === "name" ? 150 : 255} disabled={!canEdit} />
             </label>
           ))}
-          <label className="sm:col-span-2">
-            <span className="mb-1 block text-sm font-semibold">Logotipo (URL de imagen)</span>
-            <input className="liago-input" name="logo_url" type="text" defaultValue={company.logo_url || ""}
-              maxLength={2048} placeholder="https://…/logo.png" disabled={!canEdit} />
-            <span className="mt-1 block text-xs text-slate-500">Usá una imagen HTTPS pública que permita exportaciones o una imagen del sistema. Si queda vacío, se usa el logo predeterminado cuando exista.</span>
-          </label>
+          <CompanyLogoField organizationId={organizationId} initialLogo={company.logo_url || ""} canEdit={canEdit} />
           <p className="text-xs text-slate-500 sm:col-span-2">Los cambios se reflejan también al volver a exportar documentos anteriores. No modifican importes ni numeraciones.</p>
           {canEdit ? <button className="liago-btn-primary sm:col-span-2">Guardar datos de la empresa</button> : <p className="text-sm text-slate-500">Solo propietarios y administradores pueden editar estos datos.</p>}
         </form>

@@ -1,3 +1,4 @@
+import { DocumentLogo } from "@/components/common/document-logo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/common/print-button";
@@ -70,7 +71,7 @@ export default async function QuotationDetail({params,searchParams}:{params:Prom
 <article id="quotation-document" className="quote-sheet mx-auto grid max-w-4xl grid-cols-[42px_minmax(0,1fr)] gap-3 rounded-xl border border-slate-200 bg-white p-4 text-neutral-900 shadow-sm sm:grid-cols-[64px_minmax(0,1fr)] sm:gap-6 sm:p-9 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none" style={{fontFamily:'"Arial Unicode MS", Arial, Helvetica, sans-serif'}}><aside className="flex items-start justify-center pt-3"><div className="whitespace-nowrap text-2xl font-normal sm:text-3xl" style={{writingMode:"vertical-rl",transform:"rotate(180deg)"}}>Cotización <span className="text-[#bd3639]">{q.number}</span></div></aside><div className="min-w-0">
    <header className="flex items-start justify-between gap-4">
     <div><h1 className="text-xl font-normal text-[#bd3639]">{company?.name||organization.name}</h1><p className="mt-1 text-xs text-slate-600">{company?.phone?"Tel. "+company.phone:""}</p><p className="text-xs text-slate-600">{[company?.address,company?.city].filter(Boolean).join(", ")}</p><p className="text-xs text-slate-600">{company?.email||""}</p></div>
-    {logo?<img src={logo} alt="Logo de la empresa" className="h-16 w-auto max-w-36 object-contain"/>:null}
+    <DocumentLogo src={logo} fallback={isAM?"/am-estudio-logo.svg":null} className="h-16 w-auto max-w-36 object-contain"/>
    </header>
    <div className="mt-8 h-px w-full bg-[#bd3639]"/>
    <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3"><span className="text-sm font-bold text-[#bd3639]">Cotización comercial</span><p className="text-xs text-slate-600">Fecha: {issued}</p></div>
