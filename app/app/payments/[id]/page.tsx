@@ -1,5 +1,4 @@
 import { DocumentLogo } from "@/components/common/document-logo";
-import { Noto_Sans } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActiveOrganization } from "@/lib/organizations/active-organization";
@@ -8,7 +7,8 @@ import { cancelPaymentAction, updatePaymentDocumentAction } from "@/app/app/paym
 import { ExportJpgButton } from "@/components/common/export-jpg-button";
 import { AssignMissingPaymentCustomerForm } from "@/components/customers/assign-missing-payment-customer-form";
 
-const receiptFont = Noto_Sans({ subsets:["latin"], weight:["400","700"], display:"swap", preload:false });
+const documentFont = '"Arial Unicode MS", Arial, Helvetica, sans-serif';
+const normalizeConcept = (value:string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 
 export default async function PaymentReceiptPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{updated?:string;error?:string}>}) {
   const message=await searchParams;
@@ -28,15 +28,21 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
   const linkedDebt=allocations?.[0]?.debts as unknown as {sale_id:string|null}|null;
   const allocationSaleIds=[...new Set((allocations||[]).map(a=>(a.debts as unknown as {sale_id:string|null}|null)?.sale_id).filter(Boolean))];
   const saleId=payment.sale_id || (allocationSaleIds.length===1?linkedDebt?.sale_id:null) || null;
-  const {data:quotation}=saleId?await supabase.from("quotations").select("id,number").eq("organization_id",organizationId).eq("sale_id",saleId).maybeSingle():{data:null};
+  const {data:quotation}=saleId?await supabase.from("quotations").select("id,number,event_date,event_segments,currency").eq("organization_id",organizationId).eq("sale_id",saleId).maybeSingle():{data:null};
   const {data:sale}=saleId?await supabase.from("sales").select("id,sale_number,total,amount_paid,balance_due,status").eq("organization_id",organizationId).eq("id",saleId).maybeSingle():{data:null};
   const {data:serviceLines}=saleId?await supabase.from("sale_items").select("description").eq("organization_id",organizationId).eq("sale_id",saleId):{data:null};
-  const currency=company?.currency||organization.currency||"PYG";
+  const currency=quotation?.currency||company?.currency||organization.currency||"PYG";
   const money=(value:number|string)=>(currency==="PYG"?"Gs. ":"")+Number(value).toLocaleString("es-PY",{maximumFractionDigits:2})+(currency==="PYG"?"":" "+currency);
   const code="REC-"+String(payment.payment_number).padStart(6,"0");
   const safeName=(customer?.name||"Cliente").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"");
   const methodNames:Record<string,string>={CASH:"Efectivo",TRANSFER:"Transferencia",CARD:"Tarjeta",OTHER:"Otro"};
   const isStudio=(company?.name||organization.name).toLowerCase().includes("a&m estudio");
+  const concepts=[...new Map((serviceLines||[]).flatMap(x=>(x.description||"").split(/\r?\n/)).map(x=>x.trim()).filter(Boolean).map(x=>[normalizeConcept(x),x] as const)).values()];
+  const visibleConcepts=concepts.filter(x=>!(normalizeConcept(x)==="fotografia" && concepts.some(y=>normalizeConcept(y)==="servicio de cobertura fotografica")));
+  const publicNotes=payment.notes?.trim();
+  const eventDates=Array.isArray(quotation?.event_segments)?quotation.event_segments.map((x:{date?:string})=>x?.date).filter((x:unknown):x is string=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)):[];
+  if(!eventDates.length&&quotation?.event_date)eventDates.push(quotation.event_date);
+  const formatDate=(date:string)=>new Date(date+"T12:00:00").toLocaleDateString("es-PY",{day:"2-digit",month:"2-digit",year:"numeric"});
   return <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-8 print:max-w-none print:p-0">
     <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Link href="/app/payments" className="liago-btn-secondary">Volver a cobros</Link><div className="flex flex-wrap gap-2">{payment.customer_id?<Link href={"/app/customers/"+payment.customer_id} className="liago-btn-secondary">Editar cliente</Link>:null}<PrintButton filename={code+"_"+safeName+".pdf"}/><ExportJpgButton filename={code+"_"+safeName+".jpg"} targetId="payment-document"/></div></div>
     {message.updated?<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 print:hidden">Recibo actualizado correctamente.</p>:null}
@@ -66,18 +72,19 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
       <AssignMissingPaymentCustomerForm paymentId={payment.id} customers={availableCustomers||[]}/>
     </details>:null}
     {["OWNER","ADMIN"].includes(role)?<div className="mb-3 flex flex-wrap gap-2 print:hidden"><Link href={"/app/settings?back="+encodeURIComponent("/app/payments/"+payment.id)} className="liago-btn-secondary">Editar datos de la empresa</Link></div>:null}
-<article id="payment-document" className="mx-auto grid max-w-4xl grid-cols-[42px_minmax(0,1fr)] gap-3 rounded-xl border border-slate-200 bg-white p-4 text-neutral-900 shadow-sm sm:grid-cols-[64px_minmax(0,1fr)] sm:gap-6 sm:p-9 print:rounded-none print:border-0 print:p-0 print:shadow-none" style={{fontFamily:receiptFont.style.fontFamily,printColorAdjust:"exact",WebkitPrintColorAdjust:"exact"}}>
+<style>{`@media print { @page { size:A4 portrait; margin:0; } #payment-document { padding:13mm; max-width:none; } #payment-document header, #payment-document tr { break-inside:avoid; } }`}</style>
+<article id="payment-document" className="mx-auto grid max-w-4xl grid-cols-[42px_minmax(0,1fr)] gap-3 rounded-xl border border-slate-200 bg-white p-4 text-neutral-900 shadow-sm sm:grid-cols-[64px_minmax(0,1fr)] sm:gap-6 sm:p-9 print:rounded-none print:border-0 print:p-0 print:shadow-none" style={{fontFamily:documentFont,printColorAdjust:"exact",WebkitPrintColorAdjust:"exact"}}>
 <aside className="flex items-start justify-center pt-3" aria-label={code}><div className="whitespace-nowrap text-2xl font-normal sm:text-3xl" style={{writingMode:"vertical-rl",transform:"rotate(180deg)"}}>Recibo <span className="text-[#bd3639]">{code}</span></div></aside><div className="min-w-0">
-<header className="flex items-start justify-between gap-3 border-b border-[#bd3639] pb-8"><div><h1 className="mb-3 text-xl font-normal text-[#bd3639]">{company?.name||organization.name}</h1>{company?.phone?<p className="text-sm">Tel: {company.phone}</p>:null}<p className="text-sm">{[company?.address,company?.city].filter(Boolean).join(" · ")}</p>{company?.email?<p className="text-sm">{company.email}</p>:null}</div><DocumentLogo src={company?.logo_url} fallback={isStudio?"/am-estudio-logo.svg":null} className="h-16 max-w-[35%] object-contain"/></header>
+<header className="flex items-start justify-between gap-3 border-b border-[#bd3639] pb-5"><div><h1 className="mb-2 text-xl font-normal text-[#bd3639]">{company?.name||organization.name}</h1>{company?.phone?<p className="text-sm">Tel: {company.phone}</p>:null}<p className="text-sm">{[company?.address,company?.city].filter(Boolean).join(" · ")}</p>{company?.email?<p className="text-sm">{company.email}</p>:null}</div><DocumentLogo src={company?.logo_url} fallback={isStudio?"/am-estudio-logo.svg":null} className="h-20 w-auto max-w-[35%] object-contain"/></header>
 {payment.status==="CANCELED"?<div className="mt-4 border border-red-600 p-2 text-center font-bold text-red-700">RECIBO ANULADO</div>:null}
-<section className="my-6 grid grid-cols-2 gap-3 text-sm"><div><h3 className="mb-3 font-bold text-[#bd3639]">Recibimos de</h3><p className="font-bold">{customer?.name||"Cliente"}</p><p>{customer?.phone||customer?.whatsapp||""}</p><p>{customer?.address||""}</p>{customer?.tax_id?<p>{customer.tax_id}</p>:null}</div><div className="text-right"><p><strong className="text-[#bd3639]">Fecha </strong>{new Date((payment.document_date||payment.paid_at.slice(0,10))+"T12:00:00").toLocaleDateString("es-PY")}</p><p className="mt-2">{methodNames[payment.payment_method]||payment.payment_method}</p>{quotation?<p>Cotización N.º {quotation.number}</p>:null}{payment.reference?<p>Referencia: {payment.reference}</p>:null}</div></section>
-<section className="mt-8"><table className="w-full border-collapse text-sm"><thead><tr className="bg-[#bd3639] text-white"><th className="border border-[#bd3639] p-2 text-left">Descripción</th></tr></thead><tbody><tr><td className="border border-neutral-300 p-3 whitespace-pre-line">{(serviceLines||[]).map(x=>x.description).filter(Boolean).join("\n")||"Pago recibido"}</td></tr></tbody></table></section>
+<section className="my-5 grid grid-cols-2 gap-3 text-sm"><div><h3 className="mb-2 font-bold text-[#bd3639]">Recibimos de</h3><p className="font-bold">{customer?.name||"Cliente"}</p><p>{customer?.phone||customer?.whatsapp||""}</p><p>{customer?.address||""}</p>{customer?.tax_id?<p>{customer.tax_id}</p>:null}</div><div className="text-right"><p><strong className="text-[#bd3639]">Fecha </strong>{new Date((payment.document_date||payment.paid_at.slice(0,10))+"T12:00:00").toLocaleDateString("es-PY")}</p><p className="mt-2">{methodNames[payment.payment_method]||payment.payment_method}</p>{quotation?<p>Cotización N.º {quotation.number}</p>:null}{payment.reference&&!(sale&&payment.reference.trim()===String(sale.sale_number)&&normalizeConcept(publicNotes||"")==="cobro inicial de venta")?<p>Referencia: {payment.reference}</p>:null}{eventDates.length?<p>Fecha{eventDates.length>1?"s":""} del evento: {[...new Set(eventDates)].map(formatDate).join(" · ")}</p>:null}</div></section>
+<section className="mt-5"><table className="w-full border-collapse text-sm"><thead><tr className="bg-[#bd3639] text-white"><th className="border border-[#bd3639] p-2 text-left">Concepto</th></tr></thead><tbody><tr><td className="border border-neutral-300 p-3 whitespace-pre-line">{visibleConcepts.join("\n")||"Pago recibido"}</td></tr></tbody></table></section>
 <div className="ml-auto mt-4 max-w-xs space-y-2 text-sm">
-{sale&&sale.status!=="CANCELED"&&payment.status==="CONFIRMED"?<><div className="flex justify-between gap-3"><strong>Total</strong><strong>{money(sale.total)}</strong></div><div className="flex justify-between gap-3"><span>Pagado en este recibo</span><strong>{money(payment.amount)}</strong></div><div className="flex justify-between gap-3 border-t border-neutral-300 pt-2 text-base font-bold"><span>Saldo pendiente actual</span><span>{money(sale.balance_due)}</span></div></>:<div className="flex justify-between gap-3 text-base font-bold"><span>{payment.status==="CANCELED"?"Importe anulado":"Total pagado"}</span><span>{money(payment.amount)}</span></div>}
+{sale&&sale.status!=="CANCELED"&&payment.status==="CONFIRMED"?<><div className="flex justify-between gap-3"><strong>Total</strong><strong>{money(sale.total)}</strong></div><div className="flex justify-between gap-3"><span>Pagado (este recibo)</span><strong>{money(payment.amount)}</strong></div><div className="flex justify-between gap-3 border-t border-neutral-300 pt-2 text-base font-bold"><span>Saldo pendiente actual</span><span>{money(sale.balance_due)}</span></div></>:<div className="flex justify-between gap-3 text-base font-bold"><span>{payment.status==="CANCELED"?"Importe anulado":"Total pagado"}</span><span>{money(payment.amount)}</span></div>}
 </div>
 {sale&&sale.status!=="CANCELED"&&payment.status==="CONFIRMED"&&Number(sale.balance_due)===0?<div className="my-8 flex justify-center"><span className="rotate-[-6deg] rounded-lg border-[3px] border-red-600 px-5 py-2 text-3xl font-bold tracking-widest text-red-600">PAGADO</span></div>:null}
-{payment.notes?<section className="mt-10 border-t border-[#bd3639] pt-3 text-sm"><h3 className="mb-2 font-bold text-[#bd3639]">Observaciones</h3><p className="whitespace-pre-line">{payment.notes}</p></section>:null}
-<footer className="mt-12 border-t border-neutral-200 pt-3 text-xs text-neutral-500">Comprobante interno de cobro. No constituye una factura tributaria.</footer></div></article>
+{publicNotes&&normalizeConcept(publicNotes)!=="cobro inicial de venta"?<section className="mt-6 border-t border-[#bd3639] pt-3 text-sm"><h3 className="mb-2 font-bold text-[#bd3639]">Observaciones</h3><p className="whitespace-pre-line">{publicNotes}</p></section>:null}
+<footer className="mt-7 border-t border-neutral-200 pt-3 text-xs text-neutral-500">Comprobante interno de cobro. No constituye una factura tributaria.</footer></div></article>
     <div className="flex flex-wrap gap-3 print:hidden">{["OWNER","ADMIN","MANAGER"].includes(role)&&payment.status!=="CANCELED"?
       <details className="rounded-lg border border-amber-200 p-3 text-sm">
        <summary className="cursor-pointer font-semibold text-amber-800">Anular recibo</summary>
