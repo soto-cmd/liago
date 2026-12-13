@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ExternalLink, Globe2, PackagePlus, ShoppingBag } from "lucide-react";
+import { AYM_STUDIO_PATH, isAymStudioOrganization } from "@/lib/organizations/aym-studio";
 import { requireActiveOrganization } from "@/lib/organizations/active-organization";
 import {StoreMediaFields} from "@/components/online-store/store-media-fields";
 import {StoreBrandMedia} from "@/components/online-store/store-brand-media";
@@ -28,6 +29,10 @@ export default async function OnlineStoreAdmin({searchParams}:{searchParams:Prom
    <p className="mt-2 max-w-2xl text-sm text-slate-600">Publicá artículos de tu empresa, compartí el catálogo y recibí consultas por WhatsApp. Cada empresa gestiona sus publicaciones de forma independiente, con control de precios y disponibilidad.</p></div>
    {store?.is_published ? <Link href={`/tienda/${store.slug}`} target="_blank" rel="noopener noreferrer" className="liago-btn-primary"><ExternalLink className="h-4 w-4"/> Ver tienda pública</Link>:null}
   </div>
+  {isAymStudioOrganization(organizationId)?<section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4">
+    <div><h2 className="font-bold text-slate-900">Estudio fotográfico</h2><p className="text-sm text-slate-600">Portafolio de A&amp;M Producciones.</p></div>
+    <Link href={AYM_STUDIO_PATH} className="liago-btn-secondary">Ver portafolio</Link>
+  </section>:null}
   {params.new_product?<div role="status" className="rounded-xl bg-blue-50 p-4 text-sm font-semibold text-blue-800">Producto creado. Seleccionalo en «Preparar artículo», cargá sus fotografías y activá «Mostrar en la tienda pública».</div>:null}
   {params.saved?<div role="status" className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">Cambios guardados correctamente. Los artículos solo se muestran al público si la tienda y cada artículo están publicados.</div>:null}
   {params.error?<div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">No se pudo guardar. Revisá el formulario, el código de la tienda y los valores. Un nombre de enlace puede estar ocupado por otra empresa.</div>:null}
