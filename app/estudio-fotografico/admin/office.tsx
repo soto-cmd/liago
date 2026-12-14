@@ -10,10 +10,11 @@ function OfficeButton({ id, children }: { id: string; children: React.ReactNode 
   </form>;
 }
 
-export function StudioOfficeMenu({ month, showCustomers }: { month: string; showCustomers: boolean }) {
+export function StudioOfficeMenu({ month, view }: { month: string; view: "inicio" | "calendario" | "interna" | "clientes" }) {
   return <nav aria-label="Herramientas privadas de A&M" className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
-    <Link className={actionButton} aria-current={!showCustomers ? "page" : undefined} href={STUDIO_ADMIN + "?mes=" + month}>Calendario</Link>
-    <Link className={actionButton} aria-current={showCustomers ? "page" : undefined} href={STUDIO_ADMIN + "?vista=clientes"}>Clientes</Link>
+    <Link className={actionButton} aria-current={view === "inicio" ? "page" : undefined} href={STUDIO_ADMIN}>Inicio</Link>
+    <Link className={actionButton} aria-current={view === "calendario" || view === "interna" ? "page" : undefined} href={STUDIO_ADMIN + "?vista=calendario&mes=" + month}>Calendario</Link>
+    <Link className={actionButton} aria-current={view === "clientes" ? "page" : undefined} href={STUDIO_ADMIN + "?vista=clientes"}>Clientes</Link>
     <OfficeButton id="new_quote">Nueva cotización</OfficeButton>
     <OfficeButton id="quotations">Cotizaciones existentes</OfficeButton>
     <OfficeButton id="receipts">Mis recibos</OfficeButton>
@@ -48,7 +49,8 @@ export function StudioCustomerList({ customers, term, page, hasNext, failed }: {
 
 export function StudioGuestMenu() {
   return <nav aria-label="Herramientas privadas de A&M" className="flex flex-wrap items-center gap-2">
-    <Link className={actionButton} href={STUDIO_ADMIN}>Calendario</Link>
+    <Link className={actionButton} href={STUDIO_ADMIN}>Inicio</Link>
+    <Link className={actionButton} href={STUDIO_ADMIN + "?vista=interna"}>Calendario</Link>
     <Link className={actionButton} href={STUDIO_ADMIN + "/equipo"}>Mis tareas y alertas</Link>
   </nav>;
 }

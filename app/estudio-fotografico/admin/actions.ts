@@ -12,7 +12,7 @@ const text = (form: FormData, key: string) => {
 };
 function finish(form: FormData, result: string): never {
   revalidatePath(STUDIO_ADMIN);
-  redirect(STUDIO_ADMIN + "?mes=" + studioMonth(text(form, "mes")).key + "&resultado=" + result);
+  redirect(STUDIO_ADMIN + "?vista=interna&mes=" + studioMonth(text(form, "mes")).key + "&resultado=" + result);
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
