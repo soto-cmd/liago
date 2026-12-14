@@ -37,7 +37,8 @@ export default async function StudioManagementPage({ searchParams }: { searchPar
       <section className={panel}>
         <h2 className="font-bold">Gestión comercial</h2>
         <StudioCommercialActions />
-        <Link className="mt-3 inline-block rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-teal-900" href={STUDIO_ADMIN + "?vista=clientes#nuevo-cliente"}>Agregar o buscar clientes</Link>
+        <Link className="mt-3 inline-block rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-teal-900" href={STUDIO_ADMIN + "?vista=clientes#nuevo-cliente"}>Agregar cliente de A&amp;M</Link>
+        <Link className="mt-3 ml-2 inline-block rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-teal-900" href={STUDIO_ADMIN + "/clientes"}>Clientes por servicio</Link>
       </section>
       <Link href={STUDIO_MANAGEMENT + "/recursos"} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-teal-600">
         <FolderOpen className="shrink-0 text-teal-800" size={20} aria-hidden="true" />

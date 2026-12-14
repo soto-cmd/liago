@@ -13,7 +13,7 @@ export function StudioDashboard({ owner, canSeeGoogle, pendingProposals, tasks }
     }] : []),
     { title: "Tareas y alertas", detail: owner ? "Revisá y asigná tareas al equipo" : "Consultá tus tareas asignadas", href: STUDIO_ADMIN + "/equipo", Icon: ClipboardList },
     { title: "Oficina visual", detail: "Escritorios y estados de las tareas", href: STUDIO_ADMIN + "/oficina", Icon: Monitor },
-    ...(owner ? [{ title: "Clientes", detail: "Buscá o gestioná los contactos de A&M", href: STUDIO_ADMIN + "?vista=clientes", Icon: Users }] : []),
+    ...(owner ? [{ title: "Clientes", detail: "Fotografía, Informática e Inglés", href: STUDIO_ADMIN + "/clientes", Icon: Users }] : []),
   ];
   return <div className="space-y-4">
     <section className="rounded-2xl bg-slate-900 px-5 py-5 text-white sm:px-6">
