@@ -35,3 +35,5 @@ export function dateLabel(value: string) {
   return new Intl.DateTimeFormat("es-PY", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
     .format(new Date(value.slice(0, 10) + "T12:00:00Z"));
 }
+
+export const STUDIO_MANAGEMENT = STUDIO_ADMIN + "/administracion";

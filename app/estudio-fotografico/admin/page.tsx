@@ -4,12 +4,13 @@ import { clockLabel, dateLabel, studioMonth, studioToday, STUDIO_ADMIN } from "@
 import { AYM_STUDIO_ORGANIZATION_ID } from "@/lib/organizations/aym-studio";
 import { parseStudioClientFilters } from "@/components/aym-studio/office-destinations";
 import { StudioCustomerList, StudioGuestMenu, StudioOfficeMenu } from "./office";
+import { NewStudioCustomer } from "./new-customer";
 import { StudioDashboard } from "./dashboard";
 import { studioGoogleEmbed } from "@/components/aym-studio/google-calendar";
 import { StudioWelcome } from "@/components/aym-studio/studio-welcome";
 import { readWelcomeTasks } from "./equipo/data";
 import { studioSession } from "./access";
-import { grantStudioAccess, revokeStudioAccess, saveStudioEvent } from "./actions";
+import { saveStudioEvent } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Panel privado | A&M", robots: { index: false, follow: false } };
@@ -48,7 +49,7 @@ function EventForm({ month, event }: { month: string; event?: StudioEvent }) {
   </form>;
 }
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ mes?: string; resultado?: string; vista?: string; q?: string; pagina?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ mes?: string; resultado?: string; vista?: string; q?: string; pagina?: string; tipo?: string; estado?: string }> }) {
   const { supabase, userId, role, permissionError } = await studioSession();
   if (role === "none") return <main className="mx-auto my-16 max-w-lg px-5">
     <div className={panel}><h1 className="text-xl font-bold">{permissionError ? "Calendario no disponible" : "Acceso solo por invitación"}</h1>
@@ -56,7 +57,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <Link className="mt-4 inline-block text-sm font-semibold text-teal-800 underline" href="/estudio-fotografico">Volver al portafolio</Link></div>
   </main>;
 
-  const { mes, resultado, vista, q, pagina } = await searchParams, today = studioToday(), month = studioMonth(mes, today);
+  const { mes, resultado, vista, q, pagina, tipo, estado } = await searchParams, today = studioToday(), month = studioMonth(mes, today);
   const owner = role === "owner";
   if (!vista && !mes && !resultado) {
     const tasks = await readWelcomeTasks(supabase);
@@ -89,24 +90,28 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (owner && vista === "clientes") {
     const { term, page } = parseStudioClientFilters(q, pagina);
     const size = 20, from = (page - 1) * size;
-    const base = supabase.from("customers").select("id,name,customer_code")
+    const type = tipo === "PERSON" || tipo === "COMPANY" ? tipo : "";
+    const status = estado === "ACTIVE" || estado === "INACTIVE" || estado === "BLOCKED" ? estado : "";
+    let base = supabase.from("customers").select("id,name,customer_code,customer_type,status")
       .eq("organization_id", AYM_STUDIO_ORGANIZATION_ID).is("deleted_at", null)
       .order("name").order("id");
-    const { data, error } = await (term ? base.ilike("name", "%" + term + "%") : base).range(from, from + size);
+    if (type) base = base.eq("customer_type", type);
+    if (status) base = base.eq("status", status);
+    const query = term.replace(/[^\p{L}\p{M}\p{N} .@+\-]/gu, "").trim();
+    if (query) base = base.or(["name", "customer_code", "tax_id", "email", "phone"].map(field => field + ".ilike.%" + query + "%").join(","));
+    const { data, error } = await base.range(from, from + size);
     return <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 text-slate-900 sm:px-6">
       <h1 className="text-2xl font-bold">Administración de A&amp;M</h1>
       <StudioOfficeMenu month={month.key} view="clientes" />
-      <StudioCustomerList term={term} page={page} customers={(data || []).slice(0, size)}
+      <NewStudioCustomer />
+      <StudioCustomerList term={term} page={page} type={type} status={status} customers={(data || []).slice(0, size)}
         hasNext={page < 200 && (data?.length || 0) > size} failed={Boolean(error)} />
     </main>;
   }
-  const [listed, access] = await Promise.all([
-    supabase.from("aym_studio_events").select("id,title,starts_at,ends_at,location,notes,status")
-      .lt("starts_at", month.end + "T00:00:00")
-      .or("starts_at.gte." + month.start + "T00:00:00,ends_at.gt." + month.start + "T00:00:00")
-      .order("starts_at"),
-    owner ? supabase.from("aym_studio_access").select("email").order("email") : Promise.resolve({ data: [], error: null }),
-  ]);
+  const listed = await supabase.from("aym_studio_events").select("id,title,starts_at,ends_at,location,notes,status")
+    .lt("starts_at", month.end + "T00:00:00")
+    .or("starts_at.gte." + month.start + "T00:00:00,ends_at.gt." + month.start + "T00:00:00")
+    .order("starts_at");
   const events = (listed.data || []) as StudioEvent[];
   const days = new Map(month.slots.filter((x): x is string => x !== null).map((day) => [day, events.filter((e) =>
     e.starts_at.slice(0, 10) <= day && (e.starts_at.slice(0, 10) === day || (e.ends_at !== null && e.ends_at > day + "T00:00:00")),
@@ -155,20 +160,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
       {owner ? <aside className="space-y-4">
         <details className={panel}><summary className="cursor-pointer font-bold">Nuevo evento interno</summary><p className="mt-2 text-xs text-slate-600">Solo para eventos que no cargás en Google Calendar.</p><EventForm month={month.key}/></details>
-        <section className={panel}><h2 className="font-bold">Personas autorizadas</h2>
-          <p className="mt-1 text-sm text-slate-600">Agregá el correo de su cuenta de LiaGo. Podrán ver la agenda interna y sus propias tareas. No se envían correos.</p>
-          <form action={grantStudioAccess} className="mt-3 grid gap-2">
-            <input type="hidden" name="mes" value={month.key}/>
-            <label className={label}>Correo<input name="email" type="email" maxLength={254} required className={field}/></label>
-            <button type="submit" className={button}>Autorizar</button>
-          </form>
-          {access.error ? <p className="mt-3 text-sm text-red-800" role="alert">No se pudo leer la lista.</p> : null}
-          {!access.error && !access.data?.length ? <p className="mt-3 text-sm text-slate-600">Todavía no agregaste a nadie.</p> : null}
-          <ul className="mt-3 space-y-2">{(access.data || []).map(({email}: {email:string}) => <li className="flex flex-wrap items-center justify-between gap-1 border-t pt-2 text-sm" key={email}>
-            <span className="break-all">{email}</span>
-            <form action={revokeStudioAccess}><input type="hidden" name="mes" value={month.key}/><input type="hidden" name="email" value={email}/><button className="text-red-800 underline" type="submit">Quitar acceso</button></form>
-          </li>)}</ul>
-        </section>
       </aside> : null}
     </div>
   </main>;

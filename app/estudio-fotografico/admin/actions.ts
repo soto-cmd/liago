@@ -5,7 +5,7 @@ import { setActiveOrganizationAction } from "@/app/app/organizations/actions";
 import { AYM_STUDIO_ORGANIZATION_ID } from "@/lib/organizations/aym-studio";
 import { studioOfficeDestination } from "@/components/aym-studio/office-destinations";
 import { studioSession } from "./access";
-import { STUDIO_ADMIN, studioMonth, validWallTime } from "@/components/aym-studio/calendar-time";
+import { STUDIO_ADMIN, STUDIO_MANAGEMENT, studioMonth, validWallTime } from "@/components/aym-studio/calendar-time";
 
 const text = (form: FormData, key: string) => {
   const v = form.get(key); return typeof v === "string" ? v.trim() : "";
@@ -35,24 +35,29 @@ export async function saveStudioEvent(form: FormData) {
   finish(form, "evento-guardado");
 }
 
+function finishAccess(result: string): never {
+  revalidatePath(STUDIO_MANAGEMENT);
+  redirect(STUDIO_MANAGEMENT + "?resultado=" + result);
+}
+
 export async function grantStudioAccess(form: FormData) {
   const { supabase, role } = await studioSession();
-  if (role !== "owner") finish(form, "sin-acceso");
+  if (role !== "owner") finishAccess("sin-acceso");
   const email = text(form, "email").toLowerCase();
-  if (email.length > 254 || !emailPattern.test(email)) finish(form, "correo-invalido");
+  if (email.length > 254 || !emailPattern.test(email)) finishAccess("correo-invalido");
   const { error } = await supabase.from("aym_studio_access").insert({ email });
-  if (error && error.code !== "23505") finish(form, "error");
-  finish(form, "acceso-agregado");
+  if (error && error.code !== "23505") finishAccess("error");
+  finishAccess("acceso-agregado");
 }
 
 export async function revokeStudioAccess(form: FormData) {
   const { supabase, role } = await studioSession();
-  if (role !== "owner") finish(form, "sin-acceso");
+  if (role !== "owner") finishAccess("sin-acceso");
   const email = text(form, "email").toLowerCase();
-  if (email.length > 254 || !emailPattern.test(email)) finish(form, "correo-invalido");
+  if (email.length > 254 || !emailPattern.test(email)) finishAccess("correo-invalido");
   const { error } = await supabase.from("aym_studio_access").delete().eq("email", email);
-  if (error) finish(form, "error");
-  finish(form, "acceso-quitado");
+  if (error) finishAccess("error");
+  finishAccess("acceso-quitado");
 }
 
 export async function openStudioOffice(form: FormData) {
@@ -64,4 +69,29 @@ export async function openStudioOffice(form: FormData) {
   target.set("organizationId", AYM_STUDIO_ORGANIZATION_ID);
   target.set("returnTo", returnTo);
   await setActiveOrganizationAction(target);
+}
+
+export async function createStudioCustomer(_previous: {message: string; ok: boolean}, form: FormData) {
+  const { supabase, role } = await studioSession();
+  const fail = (message: string) => ({ ok: false, message });
+  if (role !== "owner") return fail("No tenés permiso para agregar clientes.");
+  const name = text(form, "name").replace(/\s+/g, " "), customer_type = text(form, "customer_type");
+  const tax_id = text(form, "tax_id") || null, customer_code = text(form, "customer_code") || null;
+  const email = text(form, "email").toLowerCase() || null, phone = text(form, "phone") || null;
+  if (!name || name.length > 160 || !["PERSON", "COMPANY"].includes(customer_type) || (tax_id?.length ?? 0) > 40 ||
+      (customer_code?.length ?? 0) > 40 || (phone?.length ?? 0) > 40 || (email && (email.length > 254 || !emailPattern.test(email)))) {
+    return fail("Revisá el nombre y los datos de contacto.");
+  }
+  if (tax_id && !/[a-z0-9]/i.test(tax_id)) return fail("Ingresá un documento o RUC válido.");
+  const { error } = await supabase.from("customers").insert({
+    organization_id: AYM_STUDIO_ORGANIZATION_ID, name, customer_type, tax_id, customer_code, email, phone,
+  });
+  if (error?.code === "23505") {
+    if (error.message.includes("aym_customer_duplicate_document")) return fail("Ya existe un cliente de A&M con ese documento o RUC.");
+    if (error.message.includes("aym_customer_duplicate_name")) return fail("Ya existe un cliente con ese nombre. Si son personas distintas, verificá sus documentos.");
+    return fail("Ya existe un cliente de A&M con ese código.");
+  }
+  if (error) return fail("No se pudo guardar. Tus datos siguen en el formulario.");
+  revalidatePath(STUDIO_ADMIN);
+  return { ok: true, message: "Cliente agregado a la base de LiaGo." };
 }
