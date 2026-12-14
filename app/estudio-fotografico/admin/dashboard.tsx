@@ -1,11 +1,16 @@
 import Link from "next/link";
-import { CalendarDays, ChevronRight, ClipboardList, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, ClipboardList, Users } from "lucide-react";
 import { STUDIO_ADMIN, dateLabel, studioToday } from "@/components/aym-studio/calendar-time";
 import type { readWelcomeTasks } from "./equipo/data";
 
-export function StudioDashboard({ owner, canSeeGoogle, tasks }: { owner: boolean; canSeeGoogle: boolean; tasks: Awaited<ReturnType<typeof readWelcomeTasks>> }) {
+export function StudioDashboard({ owner, canSeeGoogle, pendingProposals, tasks }: { owner: boolean; canSeeGoogle: boolean; pendingProposals: number | null; tasks: Awaited<ReturnType<typeof readWelcomeTasks>> }) {
   const shortcuts = [
     { title: "Calendario", detail: canSeeGoogle ? "Google Calendar y agenda interna" : "Agenda del equipo", href: STUDIO_ADMIN + (canSeeGoogle ? "?vista=calendario" : "?vista=interna"), Icon: CalendarDays },
+    ...(canSeeGoogle ? [{
+      title: owner ? "Propuestas de eventos" : "Proponer evento",
+      detail: owner ? (pendingProposals ? pendingProposals + (pendingProposals === 1 ? " pendiente" : " pendientes") : "Revisá las solicitudes del equipo") : "Enviá fecha y datos a Adrián para revisar",
+      href: STUDIO_ADMIN + "/propuestas", Icon: CalendarPlus,
+    }] : []),
     { title: "Tareas y alertas", detail: owner ? "Revisá y asigná tareas al equipo" : "Consultá tus tareas asignadas", href: STUDIO_ADMIN + "/equipo", Icon: ClipboardList },
     ...(owner ? [{ title: "Clientes", detail: "Buscá o gestioná los contactos de A&M", href: STUDIO_ADMIN + "?vista=clientes", Icon: Users }] : []),
   ];

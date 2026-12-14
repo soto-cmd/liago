@@ -65,10 +65,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     : null;
   const canSeeGoogle = owner || Boolean(linked?.data);
   if (!vista && !mes && !resultado) {
-    const tasks = await readWelcomeTasks(supabase);
+    const [tasks, proposals] = await Promise.all([
+      readWelcomeTasks(supabase),
+      owner ? supabase.from("aym_studio_event_proposals").select("id",{count:"exact",head:true}).eq("status","pending") : null,
+    ]);
     return <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 text-slate-900 sm:px-6">
       <StudioWelcome userId={userId} tasks={tasks} />
-      <StudioDashboard owner={owner} canSeeGoogle={canSeeGoogle} tasks={tasks} />
+      <StudioDashboard owner={owner} canSeeGoogle={canSeeGoogle} pendingProposals={proposals?.count ?? null} tasks={tasks} />
       {owner ? <StudioOfficeMenu month={month.key} view="inicio" /> : null}
       <Link className={outline + " inline-block"} href="/estudio-fotografico">Ver portafolio público</Link>
     </main>;
@@ -89,6 +92,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <nav aria-label="Origen de la agenda" className="flex flex-wrap gap-2">
         <span className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900" aria-current="page">Google Calendar</span>
         <Link href={STUDIO_ADMIN + "?vista=interna&mes=" + month.key} className={outline}>Agenda interna</Link>
+        <Link href={STUDIO_ADMIN + "/propuestas"} className={outline}>{owner ? "Revisar propuestas" : "Proponer evento"}</Link>
       </nav>
       <section className="rounded-xl border border-slate-200 bg-white" aria-label="Google Calendar">
         {urls.eventos || urls.adrian ? <GoogleStudioCalendar urls={urls} /> :
@@ -137,6 +141,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     {canSeeGoogle ? <nav aria-label="Origen de la agenda" className="flex flex-wrap gap-2">
       <Link href={STUDIO_ADMIN + "?vista=calendario"} className={outline}>Google Calendar</Link>
       <span className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900" aria-current="page">Agenda interna</span>
+      <Link href={STUDIO_ADMIN + "/propuestas"} className={outline}>{owner ? "Revisar propuestas" : "Proponer evento"}</Link>
     </nav> : null}
     {resultado && Object.hasOwn(messages, resultado) ? <p role="status" className={panel}>{messages[resultado]}</p> : null}
     <div className={owner ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]" : "grid gap-4"}>
