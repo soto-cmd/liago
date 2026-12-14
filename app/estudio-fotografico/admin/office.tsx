@@ -2,7 +2,7 @@ import Link from "next/link";
 import { STUDIO_ADMIN, STUDIO_MANAGEMENT } from "@/components/aym-studio/calendar-time";
 import { openStudioOffice } from "./actions";
 
-const actionButton = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-50";
+const actionButton = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-50 aria-[current=page]:border-teal-700 aria-[current=page]:bg-teal-50";
 
 function OfficeButton({ id, children }: { id: string; children: React.ReactNode }) {
   return <form action={openStudioOffice}>
@@ -11,7 +11,7 @@ function OfficeButton({ id, children }: { id: string; children: React.ReactNode 
 }
 
 export function StudioOfficeMenu({ month, view }: { month: string; view: "inicio" | "calendario" | "interna" | "clientes" | "administracion" }) {
-  return <nav aria-label="Herramientas privadas de A&M" className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
+  return <nav aria-label="Herramientas privadas de A&M" className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
     <Link className={actionButton} aria-current={view === "inicio" ? "page" : undefined} href={STUDIO_ADMIN}>Inicio</Link>
     <Link className={actionButton} aria-current={view === "calendario" || view === "interna" ? "page" : undefined} href={STUDIO_ADMIN + "?vista=calendario&mes=" + month}>Calendario</Link>
     <Link className={actionButton} aria-current={view === "clientes" ? "page" : undefined} href={STUDIO_ADMIN + "?vista=clientes"}>Clientes</Link>

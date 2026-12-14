@@ -120,7 +120,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 text-slate-900 sm:px-6">
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-sm font-semibold text-teal-800">A&amp;M Producciones · {owner ? "Administración" : "Acceso invitado"}</p>
+      <div><p className="text-sm font-semibold text-teal-800">A&amp;M Producciones · {owner ? "Administrador" : "Colaborador"}</p>
       <h1 className="text-2xl font-bold">Agenda interna</h1><p className="mt-1 text-sm text-slate-600">Horarios de Paraguay. Los eventos no aparecen en el portafolio público.</p></div>
       <Link className={outline} href="/estudio-fotografico">Ver portafolio público</Link>
     </header>

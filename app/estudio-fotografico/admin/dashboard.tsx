@@ -11,7 +11,7 @@ export function StudioDashboard({ owner, tasks }: { owner: boolean; tasks: Await
   ];
   return <div className="space-y-4">
     <section className="rounded-2xl bg-slate-900 px-5 py-5 text-white sm:px-6">
-      <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">A&amp;M Producciones</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">A&amp;M Producciones · {owner ? "Administrador" : "Colaborador"}</p>
       <h1 className="mt-1 text-2xl font-bold">Inicio del estudio</h1>
       <p className="mt-2 text-sm capitalize text-slate-200">{dateLabel(studioToday())}</p>
     </section>
