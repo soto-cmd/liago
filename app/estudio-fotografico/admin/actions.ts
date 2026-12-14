@@ -1,6 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { setActiveOrganizationAction } from "@/app/app/organizations/actions";
+import { AYM_STUDIO_ORGANIZATION_ID } from "@/lib/organizations/aym-studio";
+import { studioOfficeDestination } from "@/components/aym-studio/office-destinations";
 import { studioSession } from "./access";
 import { STUDIO_ADMIN, studioMonth, validWallTime } from "@/components/aym-studio/calendar-time";
 
@@ -50,4 +53,15 @@ export async function revokeStudioAccess(form: FormData) {
   const { error } = await supabase.from("aym_studio_access").delete().eq("email", email);
   if (error) finish(form, "error");
   finish(form, "acceso-quitado");
+}
+
+export async function openStudioOffice(form: FormData) {
+  const { role } = await studioSession();
+  if (role !== "owner") finish(form, "sin-acceso");
+  const returnTo = studioOfficeDestination(form.get("destino"));
+  if (!returnTo) finish(form, "error");
+  const target = new FormData();
+  target.set("organizationId", AYM_STUDIO_ORGANIZATION_ID);
+  target.set("returnTo", returnTo);
+  await setActiveOrganizationAction(target);
 }

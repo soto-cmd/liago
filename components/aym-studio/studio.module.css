@@ -19,6 +19,7 @@
 .hero{height:256px;display:grid;place-items:center;text-align:center;padding-inline:18px}
 .hero h1{margin:0;color:var(--ink);font-size:48px;line-height:1.12;font-weight:700}
 .hero h1::after{content:"";display:block;width:100px;height:6px;background:var(--button);margin:20px auto 0}
+.clock{margin-top:10px;text-align:center;color:#315e59;font-size:13px;font-variant-numeric:tabular-nums}
 .intro{min-height:148px;display:flex;align-items:center;background:var(--pale);position:relative}
 .intro::after{content:"";position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:min(1155px,calc(100% - 64px));border-bottom:1px solid var(--rule)}
 .intro h2{max-width:860px;width:calc(100% - 64px);margin:0 auto;padding:0 0 12px;color:var(--ink);font-size:18px;font-weight:400}

@@ -1,5 +1,6 @@
 import { contact, findGalleries, gallery, heading, introduction, topLinks, type Gallery } from "./portfolio";
 import styles from "./studio.module.css";
+import { StudioClock } from "./studio-clock";
 
 function GalleryCard({ item }: { item: Gallery }) {
   return <article className={styles.card}>
@@ -51,7 +52,7 @@ export function AymStudio({ query = "", home }: { query?: string; home: string }
       </details>
     </header>
     <main id="estudio-principal">
-      <section className={styles.hero}><h1>{heading}</h1></section>
+      <section className={styles.hero}><div><h1>{heading}</h1><div className={styles.clock}><StudioClock /></div></div></section>
       <section className={styles.intro}><h2>{introduction}</h2></section>
       <div className={styles.work}>
         {query ? <>

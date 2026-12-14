@@ -34,7 +34,7 @@ export async function setActiveOrganizationAction(formData: FormData) {
   const requested = String(formData.get("returnTo") || "");
   const allowed = new Set([
     "/app", "/app/sales", "/app/sales?new=1", "/app/payments",
-    "/app/quotations", "/app/quotations?new=1", "/app/customers",
+    "/app/quotations", "/app/quotations?new=1", "/app/quotations?tab=nueva", "/app/customers",
     "/app/services", "/app/products"
   ]);
   redirect(allowed.has(requested) ? requested : "/app");

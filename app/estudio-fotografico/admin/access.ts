@@ -10,6 +10,7 @@ export async function studioSession() {
   const { data: role, error: permissionError } = await supabase.rpc("aym_studio_role");
   return {
     supabase,
+    userId: data.claims.sub,
     role: role === "owner" || role === "guest" ? role : "none",
     permissionError: Boolean(permissionError),
   } as const;

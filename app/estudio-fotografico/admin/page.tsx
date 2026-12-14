@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { clockLabel, dateLabel, studioMonth, studioToday, STUDIO_ADMIN } from "@/components/aym-studio/calendar-time";
+import { AYM_STUDIO_ORGANIZATION_ID } from "@/lib/organizations/aym-studio";
+import { parseStudioClientFilters } from "@/components/aym-studio/office-destinations";
+import { StudioCustomerList, StudioGuestMenu, StudioOfficeMenu } from "./office";
+import { StudioWelcome } from "@/components/aym-studio/studio-welcome";
+import { readWelcomeTasks } from "./equipo/data";
 import { studioSession } from "./access";
 import { grantStudioAccess, revokeStudioAccess, saveStudioEvent } from "./actions";
 
@@ -41,22 +46,37 @@ function EventForm({ month, event }: { month: string; event?: StudioEvent }) {
   </form>;
 }
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ mes?: string; resultado?: string }> }) {
-  const { supabase, role, permissionError } = await studioSession();
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ mes?: string; resultado?: string; vista?: string; q?: string; pagina?: string }> }) {
+  const { supabase, userId, role, permissionError } = await studioSession();
   if (role === "none") return <main className="mx-auto my-16 max-w-lg px-5">
     <div className={panel}><h1 className="text-xl font-bold">{permissionError ? "Calendario no disponible" : "Acceso solo por invitación"}</h1>
     <p className="mt-3 text-sm text-slate-700">{permissionError ? "Volvé a intentar más tarde." : "Pedile al administrador de A&M que autorice el correo de tu cuenta de LiaGo."}</p>
     <Link className="mt-4 inline-block text-sm font-semibold text-teal-800 underline" href="/estudio-fotografico">Volver al portafolio</Link></div>
   </main>;
 
-  const { mes, resultado } = await searchParams, today = studioToday(), month = studioMonth(mes, today);
+  const { mes, resultado, vista, q, pagina } = await searchParams, today = studioToday(), month = studioMonth(mes, today);
   const owner = role === "owner";
-  const [listed, access] = await Promise.all([
+  if (owner && vista === "clientes") {
+    const { term, page } = parseStudioClientFilters(q, pagina);
+    const size = 20, from = (page - 1) * size;
+    const base = supabase.from("customers").select("id,name,customer_code")
+      .eq("organization_id", AYM_STUDIO_ORGANIZATION_ID).is("deleted_at", null)
+      .order("name").order("id");
+    const { data, error } = await (term ? base.ilike("name", "%" + term + "%") : base).range(from, from + size);
+    return <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 text-slate-900 sm:px-6">
+      <h1 className="text-2xl font-bold">Administración de A&amp;M</h1>
+      <StudioOfficeMenu month={month.key} showCustomers />
+      <StudioCustomerList term={term} page={page} customers={(data || []).slice(0, size)}
+        hasNext={page < 200 && (data?.length || 0) > size} failed={Boolean(error)} />
+    </main>;
+  }
+  const [listed, access, welcomeTasks] = await Promise.all([
     supabase.from("aym_studio_events").select("id,title,starts_at,ends_at,location,notes,status")
       .lt("starts_at", month.end + "T00:00:00")
       .or("starts_at.gte." + month.start + "T00:00:00,ends_at.gt." + month.start + "T00:00:00")
       .order("starts_at"),
     owner ? supabase.from("aym_studio_access").select("email").order("email") : Promise.resolve({ data: [], error: null }),
+    readWelcomeTasks(supabase),
   ]);
   const events = (listed.data || []) as StudioEvent[];
   const days = new Map(month.slots.filter((x): x is string => x !== null).map((day) => [day, events.filter((e) =>
@@ -65,11 +85,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const eventDay = (e: StudioEvent) => e.starts_at.slice(0, 10) < month.start ? month.start : e.starts_at.slice(0, 10);
 
   return <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 text-slate-900 sm:px-6">
+    <StudioWelcome userId={userId} tasks={welcomeTasks} />
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-sm font-semibold text-teal-800">A&amp;M Producciones · {owner ? "Administración" : "Acceso invitado"}</p>
       <h1 className="text-2xl font-bold">Calendario privado</h1><p className="mt-1 text-sm text-slate-600">Horarios de Paraguay. Los eventos no aparecen en el portafolio público.</p></div>
       <Link className={outline} href="/estudio-fotografico">Ver portafolio público</Link>
     </header>
+    {owner ? <StudioOfficeMenu month={month.key} showCustomers={false}/> : <StudioGuestMenu/>}
     {resultado && Object.hasOwn(messages, resultado) ? <p role="status" className={panel}>{messages[resultado]}</p> : null}
     <div className={owner ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]" : "grid gap-4"}>
       <section className={panel} aria-label="Calendario del mes">
