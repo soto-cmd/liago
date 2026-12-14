@@ -57,10 +57,10 @@ export function StudioCustomerList({ customers, term, page, hasNext, failed, typ
   </section>;
 }
 
-export function StudioGuestMenu() {
+export function StudioGuestMenu({ canSeeGoogle = false }: { canSeeGoogle?: boolean }) {
   return <nav aria-label="Herramientas privadas de A&M" className="flex flex-wrap items-center gap-2">
     <Link className={actionButton} href={STUDIO_ADMIN}>Inicio</Link>
-    <Link className={actionButton} href={STUDIO_ADMIN + "?vista=interna"}>Calendario</Link>
+    <Link className={actionButton} href={STUDIO_ADMIN + (canSeeGoogle ? "?vista=calendario" : "?vista=interna")}>Calendario</Link>
     <Link className={actionButton} href={STUDIO_ADMIN + "/equipo"}>Mis tareas y alertas</Link>
   </nav>;
 }

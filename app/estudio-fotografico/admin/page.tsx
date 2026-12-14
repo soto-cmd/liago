@@ -60,17 +60,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const { mes, resultado, vista, q, pagina, tipo, estado } = await searchParams, today = studioToday(), month = studioMonth(mes, today);
   const owner = role === "owner";
+  const linked = !owner || vista === "calendario"
+    ? await supabase.from("aym_studio_calendar_connection").select("calendar_id,owner_calendar_id").maybeSingle()
+    : null;
+  const canSeeGoogle = owner || Boolean(linked?.data);
   if (!vista && !mes && !resultado) {
     const tasks = await readWelcomeTasks(supabase);
     return <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 text-slate-900 sm:px-6">
       <StudioWelcome userId={userId} tasks={tasks} />
-      <StudioDashboard owner={owner} tasks={tasks} />
+      <StudioDashboard owner={owner} canSeeGoogle={canSeeGoogle} tasks={tasks} />
       {owner ? <StudioOfficeMenu month={month.key} view="inicio" /> : null}
       <Link className={outline + " inline-block"} href="/estudio-fotografico">Ver portafolio público</Link>
     </main>;
   }
-  if (owner && vista === "calendario") {
-    const { data, error } = await supabase.from("aym_studio_calendar_connection").select("calendar_id,owner_calendar_id").maybeSingle();
+  if (canSeeGoogle && vista === "calendario") {
+    const data = linked?.data, error = linked?.error;
     const urls: Partial<Record<GoogleSource, Record<GoogleView,string>>> = {};
     for (const source of ["ambos","eventos","adrian"] as const) {
       const month = studioGoogleEmbed(data?.calendar_id,data?.owner_calendar_id,source,"MONTH");
@@ -81,7 +85,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     if (!urls.eventos || !urls.adrian) delete urls.ambos;
     return <main className="mx-auto max-w-6xl space-y-3 px-3 py-4 text-slate-900 sm:px-6">
       <h1 className="text-xl font-bold sm:text-2xl">Calendario de A&amp;M</h1>
-      <StudioOfficeMenu month={month.key} view="calendario" />
+      {owner ? <StudioOfficeMenu month={month.key} view="calendario" /> : <StudioGuestMenu canSeeGoogle />}
       <nav aria-label="Origen de la agenda" className="flex flex-wrap gap-2">
         <span className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900" aria-current="page">Google Calendar</span>
         <Link href={STUDIO_ADMIN + "?vista=interna&mes=" + month.key} className={outline}>Agenda interna</Link>
@@ -129,11 +133,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <h1 className="text-2xl font-bold">Agenda interna</h1><p className="mt-1 text-sm text-slate-600">Horarios de Paraguay. Los eventos no aparecen en el portafolio público.</p></div>
       <Link className={outline} href="/estudio-fotografico">Ver portafolio público</Link>
     </header>
-    {owner ? <><StudioOfficeMenu month={month.key} view="interna"/>
-      <nav aria-label="Origen de la agenda" className="flex flex-wrap gap-2">
-        <Link href={STUDIO_ADMIN + "?vista=calendario"} className={outline}>Google Calendar</Link>
-        <span className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900" aria-current="page">Agenda interna</span>
-      </nav></> : <StudioGuestMenu/>}
+    {owner ? <StudioOfficeMenu month={month.key} view="interna"/> : <StudioGuestMenu canSeeGoogle={canSeeGoogle}/>}
+    {canSeeGoogle ? <nav aria-label="Origen de la agenda" className="flex flex-wrap gap-2">
+      <Link href={STUDIO_ADMIN + "?vista=calendario"} className={outline}>Google Calendar</Link>
+      <span className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900" aria-current="page">Agenda interna</span>
+    </nav> : null}
     {resultado && Object.hasOwn(messages, resultado) ? <p role="status" className={panel}>{messages[resultado]}</p> : null}
     <div className={owner ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]" : "grid gap-4"}>
       <section className={panel} aria-label="Calendario del mes">

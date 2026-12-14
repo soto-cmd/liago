@@ -3,9 +3,9 @@ import { CalendarDays, ChevronRight, ClipboardList, Users } from "lucide-react";
 import { STUDIO_ADMIN, dateLabel, studioToday } from "@/components/aym-studio/calendar-time";
 import type { readWelcomeTasks } from "./equipo/data";
 
-export function StudioDashboard({ owner, tasks }: { owner: boolean; tasks: Awaited<ReturnType<typeof readWelcomeTasks>> }) {
+export function StudioDashboard({ owner, canSeeGoogle, tasks }: { owner: boolean; canSeeGoogle: boolean; tasks: Awaited<ReturnType<typeof readWelcomeTasks>> }) {
   const shortcuts = [
-    { title: "Calendario", detail: owner ? "Eventos en Google Calendar y agenda interna" : "Agenda del equipo", href: STUDIO_ADMIN + "?vista=calendario", Icon: CalendarDays },
+    { title: "Calendario", detail: canSeeGoogle ? "Google Calendar y agenda interna" : "Agenda del equipo", href: STUDIO_ADMIN + (canSeeGoogle ? "?vista=calendario" : "?vista=interna"), Icon: CalendarDays },
     { title: "Tareas y alertas", detail: owner ? "Revisá y asigná tareas al equipo" : "Consultá tus tareas asignadas", href: STUDIO_ADMIN + "/equipo", Icon: ClipboardList },
     ...(owner ? [{ title: "Clientes", detail: "Buscá o gestioná los contactos de A&M", href: STUDIO_ADMIN + "?vista=clientes", Icon: Users }] : []),
   ];
