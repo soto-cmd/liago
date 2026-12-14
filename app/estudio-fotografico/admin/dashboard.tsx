@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, CalendarPlus, ChevronRight, ClipboardList, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, ClipboardList, Monitor, Users } from "lucide-react";
 import { STUDIO_ADMIN, dateLabel, studioToday } from "@/components/aym-studio/calendar-time";
 import type { readWelcomeTasks } from "./equipo/data";
 
@@ -12,6 +12,7 @@ export function StudioDashboard({ owner, canSeeGoogle, pendingProposals, tasks }
       href: STUDIO_ADMIN + "/propuestas", Icon: CalendarPlus,
     }] : []),
     { title: "Tareas y alertas", detail: owner ? "Revisá y asigná tareas al equipo" : "Consultá tus tareas asignadas", href: STUDIO_ADMIN + "/equipo", Icon: ClipboardList },
+    { title: "Oficina visual", detail: "Escritorios y estados de las tareas", href: STUDIO_ADMIN + "/oficina", Icon: Monitor },
     ...(owner ? [{ title: "Clientes", detail: "Buscá o gestioná los contactos de A&M", href: STUDIO_ADMIN + "?vista=clientes", Icon: Users }] : []),
   ];
   return <div className="space-y-4">

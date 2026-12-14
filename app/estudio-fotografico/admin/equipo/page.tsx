@@ -62,7 +62,7 @@ export default async function StudioTeamPage({
     <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 text-zinc-900">
       <header>
         <Link href={STUDIO_ADMIN} className="text-sm font-medium text-zinc-600 hover:text-black">← Panel del estudio</Link>
-        <h1 className="mt-1 text-2xl font-semibold">{owner ? "Tareas del equipo" : "Mis tareas"}</h1>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-semibold">{owner ? "Tareas del equipo" : "Mis tareas"}</h1><Link href={STUDIO_ADMIN+"/oficina"} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-teal-800">Oficina visual</Link></div>
       </header>
       {mensaje && messages.has(mensaje) && <p role="status" className="rounded-lg bg-zinc-100 px-3 py-2 text-sm">{mensaje}</p>}
 
