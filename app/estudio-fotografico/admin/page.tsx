@@ -6,7 +6,8 @@ import { parseStudioClientFilters } from "@/components/aym-studio/office-destina
 import { StudioCustomerList, StudioGuestMenu, StudioOfficeMenu } from "./office";
 import { NewStudioCustomer } from "./new-customer";
 import { StudioDashboard } from "./dashboard";
-import { studioGoogleEmbed } from "@/components/aym-studio/google-calendar";
+import { GoogleStudioCalendar } from "./google-view";
+import { studioGoogleEmbed, type GoogleSource, type GoogleView } from "@/components/aym-studio/google-calendar";
 import { StudioWelcome } from "@/components/aym-studio/studio-welcome";
 import { readWelcomeTasks } from "./equipo/data";
 import { studioSession } from "./access";
@@ -69,21 +70,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     </main>;
   }
   if (owner && vista === "calendario") {
-    const { data, error } = await supabase.from("aym_studio_calendar_connection").select("calendar_id").maybeSingle();
-    const desktop = studioGoogleEmbed(data?.calendar_id), mobile = studioGoogleEmbed(data?.calendar_id, true);
-    return <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 text-slate-900 sm:px-6">
-      <h1 className="text-2xl font-bold">Calendario de A&amp;M</h1>
+    const { data, error } = await supabase.from("aym_studio_calendar_connection").select("calendar_id,owner_calendar_id").maybeSingle();
+    const urls: Partial<Record<GoogleSource, Record<GoogleView,string>>> = {};
+    for (const source of ["ambos","eventos","adrian"] as const) {
+      const month = studioGoogleEmbed(data?.calendar_id,data?.owner_calendar_id,source,"MONTH");
+      const week = studioGoogleEmbed(data?.calendar_id,data?.owner_calendar_id,source,"WEEK");
+      const agenda = studioGoogleEmbed(data?.calendar_id,data?.owner_calendar_id,source,"AGENDA");
+      if (month && week && agenda) urls[source] = { MONTH: month, WEEK: week, AGENDA: agenda };
+    }
+    if (!urls.eventos || !urls.adrian) delete urls.ambos;
+    return <main className="mx-auto max-w-6xl space-y-3 px-3 py-4 text-slate-900 sm:px-6">
+      <h1 className="text-xl font-bold sm:text-2xl">Calendario de A&amp;M</h1>
       <StudioOfficeMenu month={month.key} view="calendario" />
-      <section className={panel} aria-label="Google Calendar">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div><h2 className="font-bold">Eventos · Google Calendar</h2><p className="text-sm text-slate-600">Los eventos se gestionan en Google. Acá se ve el calendario en hora de Paraguay, sin copiar las citas.</p></div>
-          <div className="flex flex-wrap gap-2"><Link href={STUDIO_ADMIN + "?vista=interna&mes=" + month.key} className={outline}>Agenda interna</Link><a href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener noreferrer" className={outline}>Abrir Google Calendar</a></div>
-        </div>
-        {desktop && mobile ? <>
-          <div className="mt-3 hidden md:block"><iframe src={desktop} title="Calendario Eventos de Google, vista mensual" referrerPolicy="no-referrer" loading="lazy" className="h-[570px] w-full rounded-lg border border-slate-200" /></div>
-          <div className="mt-3 md:hidden"><iframe src={mobile} title="Calendario Eventos de Google, vista de agenda" referrerPolicy="no-referrer" loading="lazy" className="h-[530px] w-full rounded-lg border border-slate-200" /></div>
-          <p className="mt-2 text-xs text-slate-600">Si el calendario no se ve, abrilo en Google con la cuenta que tiene acceso a Eventos.</p>
-        </> : <p className="mt-4 text-sm text-slate-700" role="status">{error ? "No se pudo consultar la conexión con Google Calendar." : "Google Calendar todavía no está configurado."}</p>}
+      <nav aria-label="Origen de la agenda" className="flex flex-wrap gap-2">
+        <span className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900" aria-current="page">Google Calendar</span>
+        <Link href={STUDIO_ADMIN + "?vista=interna&mes=" + month.key} className={outline}>Agenda interna</Link>
+      </nav>
+      <section className="rounded-xl border border-slate-200 bg-white" aria-label="Google Calendar">
+        {urls.eventos || urls.adrian ? <GoogleStudioCalendar urls={urls} /> :
+          <p className="p-3 text-sm text-slate-700" role="status">{error ? "No se pudo consultar la conexión con Google Calendar." : "Google Calendar todavía no está configurado."}</p>}
       </section>
     </main>;
   }
@@ -124,13 +129,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <h1 className="text-2xl font-bold">Agenda interna</h1><p className="mt-1 text-sm text-slate-600">Horarios de Paraguay. Los eventos no aparecen en el portafolio público.</p></div>
       <Link className={outline} href="/estudio-fotografico">Ver portafolio público</Link>
     </header>
-    {owner ? <StudioOfficeMenu month={month.key} view="interna"/> : <StudioGuestMenu/>}
+    {owner ? <><StudioOfficeMenu month={month.key} view="interna"/>
+      <nav aria-label="Origen de la agenda" className="flex flex-wrap gap-2">
+        <Link href={STUDIO_ADMIN + "?vista=calendario"} className={outline}>Google Calendar</Link>
+        <span className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900" aria-current="page">Agenda interna</span>
+      </nav></> : <StudioGuestMenu/>}
     {resultado && Object.hasOwn(messages, resultado) ? <p role="status" className={panel}>{messages[resultado]}</p> : null}
     <div className={owner ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]" : "grid gap-4"}>
       <section className={panel} aria-label="Calendario del mes">
         <div className="mb-4 flex items-center justify-between gap-2">
           <Link aria-label="Mes anterior" className={outline} href={STUDIO_ADMIN + "?vista=interna&mes=" + month.prev}>Anterior</Link>
-          <h2 className="text-center font-bold capitalize">{month.label}</h2>
+          <div className="text-center"><h2 className="font-bold capitalize">{month.label}</h2>{month.key!==today.slice(0,7) ? <Link className="text-xs font-semibold text-teal-800" href={STUDIO_ADMIN + "?vista=interna"}>Volver a hoy</Link> : null}</div>
           <Link aria-label="Mes siguiente" className={outline} href={STUDIO_ADMIN + "?vista=interna&mes=" + month.next}>Siguiente</Link>
         </div>
         {listed.error ? <p role="alert" className="text-sm text-red-800">No se pudo cargar el calendario.</p> : <>
@@ -149,7 +158,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <ul className="space-y-1">{list.map((e) => <li key={e.id} className="rounded-lg border border-slate-200 p-2.5 text-sm">
                 {eventDay(e) === day ? <>
                   <p><strong>{e.title}</strong>{e.status === "canceled" ? <span className="ml-2 text-red-800">Cancelado</span> : null}</p>
-                  <p className="mt-1 text-slate-600">{dateLabel(e.starts_at)} {clockLabel(e.starts_at)}{e.ends_at ? " a " + dateLabel(e.ends_at) + " " + clockLabel(e.ends_at) : ""}{e.location ? " · " + e.location : ""}</p>
+                  <p className="mt-1 text-slate-600">{clockLabel(e.starts_at)}{e.ends_at ? " a " + (e.ends_at.slice(0,10)!==e.starts_at.slice(0,10) ? dateLabel(e.ends_at) + " " : "") + clockLabel(e.ends_at) : ""}{e.location ? " · " + e.location : ""}</p>
                   {e.notes ? <p className="mt-1 whitespace-pre-wrap">{e.notes}</p> : null}
                   {owner ? <details className="mt-2"><summary className="cursor-pointer font-semibold text-teal-800">Editar evento</summary><EventForm month={month.key} event={e}/></details> : null}
                 </> : <a className="text-teal-800 underline" href={"#dia-" + eventDay(e)}>{e.title} · continúa</a>}
