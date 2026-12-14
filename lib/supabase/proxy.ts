@@ -20,7 +20,7 @@ export async function updateSession(request: NextRequest) {
   // El generador y el catálogo son gratuitos y completamente públicos.
   // Evita llamadas a Supabase Auth en estas páginas, sin abrir las rutas privadas.
   const pathname = request.nextUrl.pathname;
-  if (pathname === "/plantillas" || pathname.startsWith("/plantillas/")) {
+  if (pathname === "/plantillas" || pathname.startsWith("/plantillas/") || pathname === "/estudio-fotografico" || pathname === "/estudio-fotografico/") {
     return NextResponse.next({ request });
   }
 

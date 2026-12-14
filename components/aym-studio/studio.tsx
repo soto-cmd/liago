@@ -69,6 +69,6 @@ export function AymStudio({ query = "", home }: { query?: string; home: string }
         </>}
       </div>
     </main>
-    <footer className={styles.footer}>AYM Estudio Fotografico - Telefono {contact.phone}- <a href={"mailto:" + contact.email}>{contact.email}</a></footer>
+    <footer className={styles.footer}>AYM Estudio Fotografico - Telefono {contact.phone}- <a href={"mailto:" + contact.email}>{contact.email}</a> <span aria-hidden="true"> · </span> <a href="/estudio-fotografico/admin">Acceso privado</a></footer>
   </div>;
 }

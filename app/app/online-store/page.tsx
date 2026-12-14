@@ -31,7 +31,7 @@ export default async function OnlineStoreAdmin({searchParams}:{searchParams:Prom
   </div>
   {isAymStudioOrganization(organizationId)?<section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4">
     <div><h2 className="font-bold text-slate-900">Estudio fotográfico</h2><p className="text-sm text-slate-600">Portafolio de A&amp;M Producciones.</p></div>
-    <Link href={AYM_STUDIO_PATH} className="liago-btn-secondary">Ver portafolio</Link>
+    <div className="flex flex-wrap gap-2"><Link href={AYM_STUDIO_PATH} className="liago-btn-secondary">Ver portafolio</Link><Link href={AYM_STUDIO_PATH + "/admin"} className="liago-btn-secondary">Calendario y acceso privado</Link></div>
   </section>:null}
   {params.new_product?<div role="status" className="rounded-xl bg-blue-50 p-4 text-sm font-semibold text-blue-800">Producto creado. Seleccionalo en «Preparar artículo», cargá sus fotografías y activá «Mostrar en la tienda pública».</div>:null}
   {params.saved?<div role="status" className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">Cambios guardados correctamente. Los artículos solo se muestran al público si la tienda y cada artículo están publicados.</div>:null}
