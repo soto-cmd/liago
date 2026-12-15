@@ -1,4 +1,5 @@
 "use client";
+import { cleanServiceDescription } from "@/lib/billing/service-description";
 import { useMemo, useState } from "react";
 import { createQuotationAction, updateQuotationAction } from "@/app/app/quotations/actions";
 import { Plus, Trash2 } from "lucide-react";
@@ -28,7 +29,7 @@ export function NewQuotationForm({customers,products,currency,locations,previous
  const valid=!!customerId&&(eventLocation!=="__new__"||newLocation.trim().length>0)&&items.length>0&&total>0&&Number.isFinite(deposit)&&deposit>=0&&deposit<=total&&items.every(i=>i.description.trim().length>0&&i.quantity>0&&i.unit_price!==null&&i.unit_price>0&&Number.isFinite(i.unit_price));
  function add(){
   const p=products.find(p=>p.id===selected);if(!p)return;
-  setItems(a=>[...a,{key:Date.now()+Math.random(),product_id:p.id,description:p.name+(p.description?"\n"+p.description:""),quantity:1,unit_price:null}]);setSelected("");
+  setItems(a=>[...a,{key:Date.now()+Math.random(),product_id:p.id,description:cleanServiceDescription(p.name+(p.description?"\n"+p.description:"")),quantity:1,unit_price:null}]);setSelected("");
  }
  function edit(key:number,changes:Partial<Item>){setItems(a=>a.map(i=>i.key===key?{...i,...changes}:i));}
  return <form action={initial?updateQuotationAction:createQuotationAction} onSubmit={()=>setPending(true)} className="space-y-5">

@@ -1,3 +1,4 @@
+import { cleanServiceDescription } from "@/lib/billing/service-description";
 import { DocumentLogo } from "@/components/common/document-logo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -219,7 +220,7 @@ export default async function SaleDetailPage({
                 <tbody className="divide-y divide-slate-100">
                   {items?.map(item => <tr key={item.id} className="even:bg-slate-50/60">
                     <td className="break-all px-3 py-3 font-mono text-[10px] text-slate-600 print:px-2">{item.item_code || "—"}</td>
-                    <td className="px-3 py-3 font-medium print:px-2">{item.description}</td>
+                    <td className="px-3 py-3 font-medium print:px-2">{cleanServiceDescription(item.description)}</td>
                     <td className="px-2 py-3 text-right tabular-nums">{Number(item.quantity).toLocaleString("es-PY")}</td>
                     <td className="px-2 py-3 text-right tabular-nums">{money(item.unit_price, currency)}</td>
                     <td className="px-2 py-3 text-right tabular-nums">{Number(item.discount).toLocaleString("es-PY")}</td>

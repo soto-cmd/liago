@@ -1,3 +1,4 @@
+import { cleanServiceDescription } from "@/lib/billing/service-description";
 import { DocumentLogo } from "@/components/common/document-logo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,8 +38,8 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
   const safeName=(customer?.name||"Cliente").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"");
   const methodNames:Record<string,string>={CASH:"Efectivo",TRANSFER:"Transferencia",CARD:"Tarjeta",OTHER:"Otro"};
   const isStudio=(company?.name||organization.name).toLowerCase().includes("a&m estudio");
-  const concepts=[...new Map((serviceLines||[]).flatMap(x=>(x.description||"").split(/\r?\n/)).map(x=>x.trim()).filter(Boolean).map(x=>[normalizeConcept(x),x] as const)).values()];
-  const visibleConcepts=concepts.filter(x=>!(normalizeConcept(x)==="fotografia" && concepts.some(y=>normalizeConcept(y)==="servicio de cobertura fotografica")));
+  const concepts=[...new Map((serviceLines||[]).flatMap(x=>cleanServiceDescription(x.description||"").split(/\r?\n/)).map(x=>x.trim()).filter(Boolean).map(x=>[normalizeConcept(x),x] as const)).values()];
+  const visibleConcepts=concepts.filter(x=>!(normalizeConcept(x)==="fotografia" && concepts.some(y=>normalizeConcept(y)==="cobertura fotografica")));
   const publicNotes=payment.notes?.trim();
   const eventDates=Array.isArray(quotation?.event_segments)?quotation.event_segments.map((x:{date?:string})=>x?.date).filter((x:unknown):x is string=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)):[];
   if(!eventDates.length&&quotation?.event_date)eventDates.push(quotation.event_date);

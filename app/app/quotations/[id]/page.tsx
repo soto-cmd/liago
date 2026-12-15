@@ -1,3 +1,4 @@
+import { cleanServiceDescription } from "@/lib/billing/service-description";
 import { DocumentLogo } from "@/components/common/document-logo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -81,7 +82,7 @@ export default async function QuotationDetail({params,searchParams}:{params:Prom
    </section>
    <section className="mt-6"><h3 className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#bd3639]">Servicios</h3>
     <table className="w-full border-collapse text-sm"><thead><tr className="bg-[#bd3639] text-white"><th className="p-2 text-left">Descripción</th><th className="w-16 p-2 text-right">Cant.</th><th className="w-32 p-2 text-right">Importe</th></tr></thead>
-    <tbody>{(items||[]).map(item=><tr key={item.id} className="border-b border-x border-slate-300"><td className="whitespace-pre-line p-2 text-xs leading-5">{item.description}</td><td className="p-2 text-right text-xs">{Number(item.quantity).toLocaleString("es-PY")}</td><td className="p-2 text-right text-xs font-bold">{money(item.line_total)}</td></tr>)}</tbody></table>
+    <tbody>{(items||[]).map(item=><tr key={item.id} className="border-b border-x border-slate-300"><td className="whitespace-pre-line p-2 text-xs leading-5">{cleanServiceDescription(item.description)}</td><td className="p-2 text-right text-xs">{Number(item.quantity).toLocaleString("es-PY")}</td><td className="p-2 text-right text-xs font-bold">{money(item.line_total)}</td></tr>)}</tbody></table>
     <div className="mt-4 flex justify-end gap-6 text-base font-bold"><span>TOTAL</span><span>{money(q.total)}</span></div>
    </section>
    {includes.length?<section className="mt-6"><h3 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#bd3639]">Incluye</h3><ul className="space-y-1 text-xs">{includes.map((s:string,i:number)=><li key={i} className="flex gap-2"><span className="font-bold">✓</span><span>{s}</span></li>)}</ul></section>:null}
