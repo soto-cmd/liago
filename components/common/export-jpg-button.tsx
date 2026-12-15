@@ -16,12 +16,55 @@ export function ExportJpgButton({ filename, targetId }: { filename: string; targ
     try {
       // Dynamic import: no PDF/JPG renderer on the server or on ordinary page visits.
       const { toJpeg } = await import("html-to-image");
-      const dataUrl = await toJpeg(node, {
-        quality: 0.94,
-        pixelRatio: 2,
-        backgroundColor: "#ffffff",
-        cacheBust: false,
+      // Lay out a separate, full-width document before measuring the capture.
+      // Never resize the visible document or reuse its clipped viewport dimensions.
+      const host = document.createElement("div");
+      host.style.cssText = "position:fixed;left:-100000px;top:0;width:896px;pointer-events:none;";
+      host.setAttribute("aria-hidden", "true");
+      const capture = node.cloneNode(true) as HTMLElement;
+      Object.assign(capture.style, {
+        width: "896px",
+        minWidth: "896px",
+        maxWidth: "none",
+        boxSizing: "border-box",
+        margin: "0",
+        overflow: "visible",
+        height: "auto",
+        maxHeight: "none",
       });
+      host.appendChild(capture);
+      document.body.appendChild(host);
+      let dataUrl: string;
+      try {
+        await document.fonts.ready;
+        await Promise.all(Array.from(capture.querySelectorAll("img")).map(
+          (img) => img.decode().catch(() => undefined)
+        ));
+        // Expand horizontal scroll containers only in the export copy.
+        const descendants = Array.from(capture.querySelectorAll<HTMLElement>("*"));
+        for (const element of descendants) {
+          const style = getComputedStyle(element);
+          if (["auto", "scroll", "hidden"].includes(style.overflowX) &&
+              element.scrollWidth > element.clientWidth + 1) {
+            element.style.overflow = "visible";
+          }
+        }
+        const width = Math.ceil(Math.max(capture.offsetWidth, capture.scrollWidth + capture.offsetWidth - capture.clientWidth));
+        capture.style.width = width + "px";
+        capture.style.minWidth = width + "px";
+        host.style.width = width + "px";
+        const height = Math.ceil(Math.max(capture.offsetHeight, capture.scrollHeight + capture.offsetHeight - capture.clientHeight));
+        dataUrl = await toJpeg(capture, {
+          width,
+          height,
+          quality: 0.94,
+          pixelRatio: 2,
+          backgroundColor: "#ffffff",
+          cacheBust: false,
+        });
+      } finally {
+        host.remove();
+      }
       const anchor = document.createElement("a");
       anchor.href = dataUrl;
       anchor.download = filename.replace(/\.pdf$/i, ".jpg").replace(/[^a-zA-Z0-9._-]/g, "_");
