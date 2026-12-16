@@ -42,9 +42,9 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
   const isStudio=(company?.name||organization.name).toLowerCase().includes("a&m estudio");
   const concepts=[...new Map((serviceLines||[]).flatMap(x=>cleanServiceDescription(x.description||"").split(/\r?\n/)).map(x=>x.trim()).filter(Boolean).map(x=>[normalizeConcept(x),x] as const)).values()];
   const visibleConcepts=concepts.filter(x=>!(normalizeConcept(x)==="fotografia" && concepts.some(y=>normalizeConcept(y)==="cobertura fotografica")));
-  const publicNotes=payment.notes?.trim();
+  const publicNotes: string = typeof payment.notes === "string" ? payment.notes.trim() : "";
   const internalNotes=new Set(["cobro inicial de venta","cobro de venta"]);
-  const noteLines=[...new Map((publicNotes||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>[normalizeConcept(x),x] as const)).values()];
+  const noteLines: string[] = [...new Map<string, string>(publicNotes.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>[normalizeConcept(x),x] as const)).values()];
   const visibleNotes=noteLines.filter(x=>!internalNotes.has(normalizeConcept(x))&&!visibleConcepts.some(y=>normalizeConcept(y)===normalizeConcept(x))).join("\n");
   const reference=payment.reference?.trim();
   const visibleReference=reference&&!(sale&&reference===String(sale.sale_number)&&internalNotes.has(normalizeConcept(publicNotes||"")))&&!(quotation&&normalizeConcept(reference)===normalizeConcept("Cotización N.º "+quotation.number))?reference:null;
