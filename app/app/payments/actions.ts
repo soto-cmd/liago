@@ -5,12 +5,14 @@ import { redirect } from "next/navigation";
 import { requireActiveOrganization } from "@/lib/organizations/active-organization";
 
 export async function cancelPaymentAction(formData: FormData) {
-  const { supabase, role } = await requireActiveOrganization();
+  const { supabase, organizationId, role } = await requireActiveOrganization();
   if (!["OWNER", "ADMIN", "MANAGER"].includes(role)) redirect("/app/payments?error=not_allowed");
 
   const paymentId = String(formData.get("payment_id") || "");
   const reason = String(formData.get("reason") || "").trim() || null;
-  if (!paymentId) redirect("/app/payments?error=required");
+  if (!/^[0-9a-f-]{36}$/i.test(paymentId) || !reason || reason.length>300) redirect("/app/payments?error=required");
+  const {data:existing}=await supabase.from("payments").select("id").eq("organization_id",organizationId).eq("id",paymentId).maybeSingle();
+  if(!existing)redirect("/app/payments?error=not_found");
 
   const { error } = await supabase.rpc("cancel_payment", {
     p_payment_id: paymentId,
@@ -23,7 +25,8 @@ export async function cancelPaymentAction(formData: FormData) {
   revalidatePath("/app/sales");
   revalidatePath("/app/cash");
   revalidatePath("/app");
-  redirect("/app/payments?canceled=1");
+  revalidatePath("/app/payments/"+paymentId);
+  redirect("/app/payments/"+paymentId);
 }
 
 export async function updatePaymentDocumentAction(formData: FormData) {
