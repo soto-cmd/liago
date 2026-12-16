@@ -72,6 +72,16 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
     {["OWNER","ADMIN","MANAGER"].includes(role)&&payment.status==="CONFIRMED"?
       <details className="rounded-lg border bg-white p-4 text-sm print:hidden">
         <summary className="cursor-pointer font-semibold text-blue-800">Editar / actualizar recibo</summary>
+        <div className="mt-3 grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
+          <div><span className="text-xs text-slate-500">Cliente</span><p className="font-medium">{customer?.name||"Sin asignar"}</p>{payment.customer_id?<Link className="text-blue-800 underline" href={"/app/customers/"+payment.customer_id}>Editar datos del cliente</Link>:null}</div>
+          <div><span className="text-xs text-slate-500">Concepto</span><p className="whitespace-pre-line">{visibleConcepts.join("\n")||"Pago recibido"}</p>{quotation?<Link className="text-blue-800 underline" href={"/app/quotations/"+quotation.id}>Ver cotización vinculada</Link>:saleId?<Link className="text-blue-800 underline" href={"/app/sales/"+saleId}>Ver operación vinculada</Link>:null}</div>
+          <div><span className="text-xs text-slate-500">Importe registrado</span><p className="font-semibold">{money(payment.amount)}</p></div>
+          <div><span className="text-xs text-slate-500">Forma de pago registrada</span><p>{methodNames[payment.payment_method]||payment.payment_method}</p></div>
+          <div className="sm:col-span-2 flex flex-wrap gap-2">
+            {saleId&&currentBalance>0?<Link className="liago-btn-secondary" href={"/app/sales/"+saleId+"#collect-balance"}>Registrar nuevo pago</Link>:null}
+            <a href="#cancel-receipt" className="liago-btn-secondary">Corregir cobro mediante anulación</a>
+          </div>
+        </div>
         <form action={updatePaymentDocumentAction} className="mt-3 grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="payment_id" value={payment.id}/>
           <label className="font-medium">Fecha visible del recibo
@@ -108,7 +118,7 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
 {visibleNotes?<section className="mt-6 border-t border-[#bd3639] pt-3 text-sm"><h3 className="mb-2 font-bold text-[#bd3639]">Observaciones</h3><p className="whitespace-pre-line">{visibleNotes}</p></section>:null}
 <footer className="mt-7 border-t border-neutral-200 pt-3 text-xs text-neutral-500">Comprobante interno de cobro. No constituye una factura tributaria.</footer></div></article>
     <div className="flex flex-wrap gap-3 print:hidden">{["OWNER","ADMIN","MANAGER"].includes(role)&&payment.status!=="CANCELED"?
-      <details className="rounded-lg border border-amber-200 p-3 text-sm">
+      <details id="cancel-receipt" className="rounded-lg border border-amber-200 p-3 text-sm">
        <summary className="cursor-pointer font-semibold text-amber-800">Anular recibo</summary>
        <form action={cancelPaymentAction} className="mt-3 space-y-2">
         <input type="hidden" name="payment_id" value={payment.id}/>
