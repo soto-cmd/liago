@@ -31,8 +31,22 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
   const saleId=payment.sale_id || (allocationSaleIds.length===1?linkedDebt?.sale_id:null) || null;
   const {data:quotation}=saleId?await supabase.from("quotations").select("id,number,event_date,event_segments,currency").eq("organization_id",organizationId).eq("sale_id",saleId).maybeSingle():{data:null};
   const {data:sale}=saleId?await supabase.from("sales").select("id,sale_number,total,amount_paid,balance_due,status").eq("organization_id",organizationId).eq("id",saleId).maybeSingle():{data:null};
-  const {data:currentDebt}=saleId?await supabase.from("debts").select("balance").eq("organization_id",organizationId).eq("sale_id",saleId).maybeSingle():{data:null};
+  const {data:currentDebt}=saleId?await supabase.from("debts").select("id,balance").eq("organization_id",organizationId).eq("sale_id",saleId).maybeSingle():{data:null};
   const currentBalance=currentDebt?Number(currentDebt.balance):Number(sale?.balance_due||0);
+  const [{data:directPayments,error:directError},{data:debtPayments,error:debtError}]=await Promise.all([
+    saleId?supabase.from("payments").select("id,amount,paid_at,payment_number,status").eq("organization_id",organizationId).eq("sale_id",saleId):Promise.resolve({data:null,error:null}),
+    currentDebt?supabase.from("payment_allocations").select("amount,payments(id,amount,paid_at,payment_number,status)").eq("organization_id",organizationId).eq("debt_id",currentDebt.id):Promise.resolve({data:null,error:null})
+  ]);
+  type ReceiptPayment={id:string;amount:number|string;paid_at:string;payment_number:number|string;status:string};
+  const history=new Map<string,ReceiptPayment>();
+  for(const p of (directPayments||[]) as ReceiptPayment[])history.set(p.id,p);
+  for(const a of debtPayments||[]){
+    const p=a.payments as unknown as ReceiptPayment|null;
+    if(p&&!history.has(p.id))history.set(p.id,{...p,amount:a.amount});
+  }
+  const historyVerified=!!sale&&!directError&&!debtError&&history.has(payment.id);
+  const paidBefore=Array.from(history.values()).filter(p=>p.status==="CONFIRMED"&&p.id!==payment.id&&(Date.parse(p.paid_at)<Date.parse(payment.paid_at)||(Date.parse(p.paid_at)===Date.parse(payment.paid_at)&&Number(p.payment_number)<Number(payment.payment_number)))).reduce((sum,p)=>sum+Number(p.amount),0);
+  const receiptBalance=historyVerified?Math.max(0,Math.round((Number(sale.total)-paidBefore-Number(history.get(payment.id)?.amount||0))*100)/100):null;
   const {data:serviceLines}=saleId?await supabase.from("sale_items").select("description").eq("organization_id",organizationId).eq("sale_id",saleId):{data:null};
   const currency=quotation?.currency||company?.currency||organization.currency||"PYG";
   const money=(value:number|string)=>(currency==="PYG"?"Gs. ":"")+Number(value).toLocaleString("es-PY",{maximumFractionDigits:2})+(currency==="PYG"?"":" "+currency);
@@ -88,9 +102,9 @@ export default async function PaymentReceiptPage({params,searchParams}:{params:P
 <section className="my-5 grid grid-cols-2 gap-3 text-sm"><div><h3 className="mb-2 font-bold text-[#bd3639]">Recibimos de</h3><p className="font-bold">{customer?.name||"Cliente"}</p><p>{customer?.phone||customer?.whatsapp||""}</p><p>{customer?.address||""}</p>{customer?.tax_id?<p>{customer.tax_id}</p>:null}</div><div className="text-right"><p><strong className="text-[#bd3639]">Fecha </strong>{new Date((payment.document_date||payment.paid_at.slice(0,10))+"T12:00:00").toLocaleDateString("es-PY")}</p><p className="mt-2">{methodNames[payment.payment_method]||payment.payment_method}</p>{quotation?<p>Cotización N.º {quotation.number}</p>:null}{visibleReference?<p>Referencia: {visibleReference}</p>:null}{eventDates.length?<p>Fecha{new Set(eventDates).size>1?"s":""} del evento: {[...new Set(eventDates)].map(formatDate).join(" · ")}</p>:null}</div></section>
 <section className="mt-5"><table className="w-full border-collapse text-sm"><thead><tr className="bg-[#bd3639] text-white"><th className="border border-[#bd3639] p-2 text-left">Concepto</th></tr></thead><tbody><tr><td className="border border-neutral-300 p-3 whitespace-pre-line">{visibleConcepts.join("\n")||"Pago recibido"}</td></tr></tbody></table></section>
 <div className="ml-auto mt-4 max-w-xs space-y-2 text-sm">
-{sale&&sale.status!=="CANCELED"&&payment.status==="CONFIRMED"?<><div className="flex justify-between gap-3"><strong>Total del servicio</strong><strong>{money(sale.total)}</strong></div><div className="flex justify-between gap-3"><span>Importe de este recibo</span><strong>{money(payment.amount)}</strong></div><div className="flex justify-between gap-3 border-t border-neutral-300 pt-2 text-base font-bold"><span>Saldo pendiente actual</span><span>{money(currentBalance)}</span></div></>:<div className="flex justify-between gap-3 text-base font-bold"><span>{payment.status==="CANCELED"?"Importe anulado":"Total pagado"}</span><span>{money(payment.amount)}</span></div>}
+{sale&&sale.status!=="CANCELED"&&payment.status==="CONFIRMED"?<><div className="flex justify-between gap-3"><strong>Total del servicio</strong><strong>{money(sale.total)}</strong></div><div className="flex justify-between gap-3"><span>Importe de este recibo</span><strong>{money(payment.amount)}</strong></div>{historyVerified&&paidBefore>0?<div className="flex justify-between gap-3"><span>Pagos anteriores</span><strong>{money(paidBefore)}</strong></div>:null}<div className="flex justify-between gap-3 border-t border-neutral-300 pt-2 text-base font-bold"><span>Saldo al emitir el recibo</span><span>{receiptBalance===null?"Por verificar":money(receiptBalance)}</span></div></>:<div className="flex justify-between gap-3 text-base font-bold"><span>{payment.status==="CANCELED"?"Importe anulado":"Total pagado"}</span><span>{money(payment.amount)}</span></div>}
 </div>
-{sale&&sale.status!=="CANCELED"&&payment.status==="CONFIRMED"&&currentBalance===0?<div className="my-8 flex justify-center"><span className="rotate-[-6deg] rounded-lg border-[3px] border-red-600 px-5 py-2 text-3xl font-bold tracking-widest text-red-600">PAGADO</span></div>:null}
+{sale&&sale.status!=="CANCELED"&&payment.status==="CONFIRMED"&&receiptBalance===0?<div className="my-8 flex justify-center"><span className="rotate-[-6deg] rounded-lg border-[3px] border-red-600 px-5 py-2 text-3xl font-bold tracking-widest text-red-600">PAGADO</span></div>:null}
 {visibleNotes?<section className="mt-6 border-t border-[#bd3639] pt-3 text-sm"><h3 className="mb-2 font-bold text-[#bd3639]">Observaciones</h3><p className="whitespace-pre-line">{visibleNotes}</p></section>:null}
 <footer className="mt-7 border-t border-neutral-200 pt-3 text-xs text-neutral-500">Comprobante interno de cobro. No constituye una factura tributaria.</footer></div></article>
     <div className="flex flex-wrap gap-3 print:hidden">{["OWNER","ADMIN","MANAGER"].includes(role)&&payment.status!=="CANCELED"?
