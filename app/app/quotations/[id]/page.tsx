@@ -45,6 +45,7 @@ export default async function QuotationDetail({params,searchParams}:{params:Prom
   {messages.canceled?<p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 print:hidden">Cotización anulada.</p>:null}
   {canWrite && !q.sale_id && ["DRAFT","SENT","ACCEPTED"].includes(q.status) && (q.status!=="ACCEPTED"||["OWNER","ADMIN","MANAGER"].includes(role)) ?
     <div className="flex flex-wrap items-center gap-3 print:hidden">
+      {canWrite?<Link href={"/app/quotations/"+id+"/edit?copy=1"} className="liago-btn-secondary">Crear similar</Link>:null}
       {["DRAFT","SENT"].includes(q.status)?<Link href={"/app/quotations/"+id+"/edit"} className="liago-btn-secondary">Editar / actualizar</Link>:null}
       <Link href={"/app/quotations/"+id+"/dates"} className="liago-btn-secondary">Editar fechas</Link>
       {["OWNER","ADMIN","MANAGER"].includes(role)?

@@ -9,7 +9,7 @@ import { ExportJpgButton } from "@/components/common/export-jpg-button";
 import { nextMonthlyPaymentDate } from "@/lib/billing/next-payment-date";
 import { SaleEmailButton } from "@/components/sales/sale-email-button";
 import { setSaleDocumentStatusAction, setSaleEmailStatusAction } from "./tracking-actions";
-import { cancelSaleAction, deleteSaleAction, updateSaleDateAction } from "./actions";
+import { cancelSaleAction, deleteSaleAction, updateSaleDateAction, collectSaleBalanceAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,7 @@ export default async function SaleDetailPage({
   const canManage = ["OWNER", "ADMIN", "MANAGER"].includes(role);
   const canDelete = ["OWNER", "ADMIN"].includes(role);
 
-  const [{ data: sale }, { data: items }, { data: debt }, { data: payments }, { data: tracking }, { data: sourceQuotation }, { data: company }] = await Promise.all([
+  const [{ data: sale }, { data: items }, { data: debt }, { data: directPayments }, { data: tracking }, { data: sourceQuotation }, { data: company }] = await Promise.all([
     supabase
       .from("sales")
       .select("id,sale_number,sale_type,status,payment_status,sold_at,due_date,subtotal,discount_total,tax_total,total,amount_paid,balance_due,payment_method,reference,notes,customers(id,name,tax_id,phone,whatsapp,email,address,next_payment_day)")
@@ -52,6 +52,13 @@ export default async function SaleDetailPage({
   ]);
 
   if (!sale) notFound();
+  const {data: allocations}=debt?await supabase.from("payment_allocations").select("payments(id,payment_number,paid_at,amount,payment_method,status,reference)").eq("organization_id",organizationId).eq("debt_id",debt.id):{data:null};
+  type PaymentRow=NonNullable<typeof directPayments>[number];
+  const payments=[...new Map([...(directPayments||[]),...(allocations||[]).map(a=>a.payments as unknown as PaymentRow|null).filter((p):p is PaymentRow=>!!p)].map(p=>[p.id,p])).values()].sort((a,b)=>String(a.paid_at).localeCompare(String(b.paid_at)));
+  const balance=debt&&sale.status==="CONFIRMED"?Number(debt.balance):Number(sale.balance_due);
+  const paid=debt&&sale.status==="CONFIRMED"?Math.max(0,Number(sale.total)-balance):Number(sale.amount_paid);
+  const paymentStatus=sale.status==="CONFIRMED"&&debt?(balance===0?"PAID":paid>0?"PARTIAL":"PENDING"):sale.payment_status;
+  const canCollect=["OWNER","ADMIN","MANAGER","SELLER","CASHIER"].includes(role)&&sale.status==="CONFIRMED"&&!!debt&&["PENDING","PARTIAL","OVERDUE"].includes(debt.status)&&balance>0;
   const customer = sale.customers as unknown as { id:string; name:string; tax_id:string|null; phone:string|null; whatsapp:string|null; email:string|null; address:string|null; next_payment_day:number|null } | null;
   const currency = organization.currency || "PYG";
   const isAMStudio = organization.name.toLowerCase().includes("a&m estudio");
@@ -83,16 +90,19 @@ export default async function SaleDetailPage({
       <div className="mb-6 flex flex-col gap-3 print:hidden md:flex-row md:items-center md:justify-between">
         <Link href="/app/sales" className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-neutral-950"><ArrowLeft className="h-4 w-4" /> Volver a ventas</Link>
         <div className="flex flex-wrap gap-2">
+          {canCollect?<a href="#collect-balance" className="liago-btn-primary">Cobrar saldo / emitir recibo</a>:null}
           <PrintButton filename={pdfFilename} />
           <ExportJpgButton filename={pdfFilename} targetId="sale-document" />
           {sale.status !== "CANCELED" ? <Link href={proforma ? "/app/sales/" + sale.id : "/app/sales/" + sale.id + "?document=proforma"} className="inline-flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"><FileText className="h-4 w-4" /> {proforma ? "Ver comprobante" : "Generar factura"}</Link> : null}
-          {sale.status !== "CANCELED" ? <SaleEmailButton proforma={proforma} customerEmail={customer?.email || null} customerName={customer?.name || "cliente"} companyName={issuer} saleNumber={String(sale.sale_number)} saleDate={saleDate} total={money(sale.total, currency)} amountPaid={money(sale.amount_paid, currency)} balance={money(sale.balance_due, currency)} nextPaymentDate={nextPaymentDate} /> : null}
+          {sale.status !== "CANCELED" ? <SaleEmailButton proforma={proforma} customerEmail={customer?.email || null} customerName={customer?.name || "cliente"} companyName={issuer} saleNumber={String(sale.sale_number)} saleDate={saleDate} total={money(sale.total, currency)} amountPaid={money(paid, currency)} balance={money(balance, currency)} nextPaymentDate={nextPaymentDate} /> : null}
           {canManage ? <details className="rounded-lg border bg-white px-4 py-2 text-sm"><summary className="cursor-pointer list-none font-medium">Editar fecha</summary><form action={updateSaleDateAction} className="mt-3 flex gap-2"><input type="hidden" name="sale_id" value={sale.id} /><input name="sale_date" type="date" defaultValue={String(sale.sold_at).slice(0,10)} required className="rounded-lg border px-3 py-2 text-sm" /><button className="rounded-lg bg-slate-900 px-3 py-2 font-medium text-white">Guardar</button></form></details> : null}
           {canManage && sale.status === "CONFIRMED" ? <details className="rounded-lg border bg-white px-4 py-2 text-sm"><summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-red-700"><Ban className="h-4 w-4" /> Anular venta</summary><form action={cancelSaleAction} className="mt-3 w-72 space-y-3"><input type="hidden" name="sale_id" value={sale.id} /><textarea name="reason" required placeholder="Motivo de anulación" className="w-full rounded-lg border px-3 py-2 text-sm" /><button className="w-full rounded-lg bg-red-700 px-3 py-2 font-medium text-white">Confirmar anulación</button></form></details> : null}
           {canDelete && sale.status === "CANCELED" ? <details className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm"><summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-red-800"><Trash2 className="h-4 w-4" /> Eliminar definitivamente</summary><form action={deleteSaleAction} className="mt-3 w-80 space-y-3"><input type="hidden" name="sale_id" value={sale.id} /><p className="text-xs leading-5 text-red-800">Esta acción elimina el comprobante y sus registros relacionados. No se puede deshacer.</p><input name="confirmation" required placeholder="Escribí ELIMINAR" className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-sm" /><button className="w-full rounded-lg bg-red-700 px-3 py-2 font-medium text-white">Eliminar venta</button></form></details> : null}
         </div>
       </div>
 
+      {canCollect?<section id="collect-balance" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 print:hidden"><h2 className="text-sm font-bold">Registrar cobro · saldo {money(balance,currency)}</h2><form action={collectSaleBalanceAction} className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"><input type="hidden" name="sale_id" value={sale.id}/><label className="text-xs">Importe<input name="amount" type="number" min="0.01" step="0.01" max={balance} defaultValue={balance} required className="liago-input"/></label><label className="text-xs">Forma de pago<select name="payment_method" className="liago-input"><option value="CASH">Efectivo</option><option value="TRANSFER">Transferencia</option><option value="CARD">Tarjeta</option><option value="OTHER">Otro</option></select></label><label className="text-xs">Referencia (opcional)<input name="reference" maxLength={250} className="liago-input"/></label><button className="liago-btn-primary">Confirmar cobro y emitir recibo</button></form><p className="mt-1 text-xs">Registrá únicamente dinero efectivamente recibido.</p></section>:null}
+      {sourceQuotation?<Link href={"/app/quotations/"+sourceQuotation.id+"/edit?copy=1"} className="liago-btn-secondary mb-2 print:hidden">Crear cotización similar</Link>:null}
       <p className="mb-2 break-all text-xs text-slate-600 print:hidden">Nombre sugerido del archivo: <span className="font-medium text-slate-900">{pdfFilename}</span></p>
       <p className="mb-4 text-xs text-slate-500 print:hidden">El correo se prepara en tu aplicación de email. Revisá el destinatario y adjuntá el PDF guardado con el botón «Guardar como PDF» antes de enviarlo. La proforma no sustituye una factura tributaria.</p>
       {messages.tracking_saved ? <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Seguimiento actualizado correctamente.</div> : null}
@@ -135,7 +145,7 @@ export default async function SaleDetailPage({
             <input name="confirm_sent" aria-label="Confirmar correo enviado" placeholder="ENVIADO (solo para marcar enviado)" autoComplete="off" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"/>
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Guardar correo</button>
-              <SaleEmailButton proforma={proforma} customerEmail={tracking?.email_recipient || customer?.email || null} customerName={customer?.name || "cliente"} companyName={issuer} saleNumber={String(sale.sale_number)} saleDate={saleDate} total={money(sale.total, currency)} amountPaid={money(sale.amount_paid, currency)} balance={money(sale.balance_due, currency)} nextPaymentDate={nextPaymentDate} />
+              <SaleEmailButton proforma={proforma} customerEmail={tracking?.email_recipient || customer?.email || null} customerName={customer?.name || "cliente"} companyName={issuer} saleNumber={String(sale.sale_number)} saleDate={saleDate} total={money(sale.total, currency)} amountPaid={money(paid, currency)} balance={money(balance, currency)} nextPaymentDate={nextPaymentDate} />
             </div>
             <p className="text-xs text-slate-500">Gmail se abre con el mensaje preparado, sin enviarlo. Adjuntá manualmente el archivo {pdfFilename}. Si modificás el destinatario arriba, guardá el cambio antes de preparar el correo.</p>
           </form>
@@ -190,7 +200,7 @@ export default async function SaleDetailPage({
                 <span className="font-semibold text-slate-500">Fecha</span><span className="text-right font-medium">{saleDate}</span>
                 <span className="font-semibold text-slate-500">N.º de venta</span><span className="text-right font-medium">#{sale.sale_number}</span>
                 <span className="font-semibold text-slate-500">Condición</span><span className="text-right font-medium">{saleTypeLabels[sale.sale_type] || sale.sale_type}</span>
-                <span className="font-semibold text-slate-500">Pago</span><span className="text-right font-bold text-emerald-800">{paymentStatusLabels[sale.payment_status] || sale.payment_status}</span>
+                <span className="font-semibold text-slate-500">Pago</span><span className="text-right font-bold text-emerald-800">{paymentStatusLabels[paymentStatus] || paymentStatus}</span>
                 {sale.due_date ? <><span className="font-semibold text-slate-500">Vencimiento</span><span className="text-right font-medium">{new Date(`${sale.due_date}T00:00:00`).toLocaleDateString("es-PY")}</span></> : null}
               </div>
             </div>
@@ -234,8 +244,8 @@ export default async function SaleDetailPage({
           <section className="mb-7 flex justify-end print:mb-5">
             <div className="w-full max-w-sm border-t-2 border-emerald-700 pt-3 text-sm">
               <div className="mt-2 flex justify-between gap-4 bg-emerald-50 px-3 py-3 text-base font-extrabold text-emerald-900"><span>TOTAL</span><span className="tabular-nums">{money(sale.total, currency)}</span></div>
-              <div className="flex justify-between gap-4 px-3 py-2 text-xs"><span className="text-slate-500">Pagado</span><span className="tabular-nums">{money(sale.amount_paid, currency)}</span></div>
-              <div className="flex justify-between gap-4 border-t border-slate-200 px-3 py-2 text-xs font-bold"><span>Saldo pendiente</span><span className="tabular-nums">{money(sale.balance_due, currency)}</span></div>
+              <div className="flex justify-between gap-4 px-3 py-2 text-xs"><span className="text-slate-500">Pagado</span><span className="tabular-nums">{money(paid, currency)}</span></div>
+              <div className="flex justify-between gap-4 border-t border-slate-200 px-3 py-2 text-xs font-bold"><span>Saldo pendiente</span><span className="tabular-nums">{money(balance, currency)}</span></div>
             </div>
           </section>
 

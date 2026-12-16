@@ -14,7 +14,7 @@ type Item={key:number;product_id:string;description:string;quantity:number;unit_
 export type QuotationInitial={id:string;customer_id:string;event_name:string|null;event_date:string|null;event_segments?:EventSegment[]|null;event_time:string|null;event_location:string|null;included_services:string|null;payment_terms:string|null;payment_methods:string|null;bank_details:string|null;notes:string|null;items:Array<{product_id:string|null;description:string;quantity:number;unit_price:number}>};
 const money=(n:number,c:string)=>new Intl.NumberFormat("es-PY",{maximumFractionDigits:2}).format(n)+" "+c;
 type PreviousChoices={events:string[];times:string[];includes:string[];terms:string[];methods:string[];banks:string[]};
-export function NewQuotationForm({customers,products,currency,locations,previousChoices,photographyOnly=false,initial}:{customers:Customer[];products:Product[];currency:string;locations:string[];previousChoices:PreviousChoices;photographyOnly?:boolean;initial?:QuotationInitial}){
+export function NewQuotationForm({customers,products,currency,locations,previousChoices,photographyOnly=false,initial,copy=false}:{customers:Customer[];products:Product[];currency:string;locations:string[];previousChoices:PreviousChoices;photographyOnly?:boolean;initial?:QuotationInitial;copy?:boolean}){
  const [customerId,setCustomerId]=useState(initial?.customer_id||"");
  const [serviceSearch,setServiceSearch]=useState("");
  const [eventLocation,setEventLocation]=useState(initial?.event_location||"");
@@ -32,10 +32,10 @@ export function NewQuotationForm({customers,products,currency,locations,previous
   setItems(a=>[...a,{key:Date.now()+Math.random(),product_id:p.id,description:cleanServiceDescription(p.name+(p.description?"\n"+p.description:"")),quantity:1,unit_price:null}]);setSelected("");
  }
  function edit(key:number,changes:Partial<Item>){setItems(a=>a.map(i=>i.key===key?{...i,...changes}:i));}
- return <form action={initial?updateQuotationAction:createQuotationAction} onSubmit={()=>setPending(true)} className="space-y-3">
-   {initial?<input type="hidden" name="quotation_id" value={initial.id}/>:null}
+ return <form action={initial&&!copy?updateQuotationAction:createQuotationAction} onSubmit={()=>setPending(true)} className="space-y-3">
+   {initial&&!copy?<input type="hidden" name="quotation_id" value={initial.id}/>:null}
    <section className="rounded-lg border bg-white p-3">
-     <div className="mb-2 flex flex-wrap items-center justify-between gap-1"><h3 className="font-bold text-slate-900">1. Cliente y evento</h3><span className="text-xs text-slate-500">{initial?"Se conserva el número original":"Numeración automática al guardar"}</span></div>
+     <div className="mb-2 flex flex-wrap items-center justify-between gap-1"><h3 className="font-bold text-slate-900">1. Cliente y evento</h3><span className="text-xs text-slate-500">{initial&&!copy?"Se conserva el número original":"Numeración automática al guardar"}</span></div>
      <div className="grid gap-x-3 gap-y-2 md:grid-cols-2">
       <CustomerPicker customers={customers} value={customerId} onChange={setCustomerId}/>
       <QuotationChoice name="event_name" initialValue={initial?.event_name||""} label="Evento o trabajo" maxLength={160} options={[...previousChoices.events,"Evento institucional","Cumpleaños infantil","Cumpleaños de adulto","15 años","Boda","Bautismo","Graduación","Sesión fotográfica","Evento empresarial"]}/>
@@ -88,6 +88,6 @@ export function NewQuotationForm({customers,products,currency,locations,previous
    </section>
    <input type="hidden" name="deposit" value={deposit}/>
    <input type="hidden" name="items_json" value={JSON.stringify(items.map(({product_id,description,quantity,unit_price})=>({product_id,description,quantity,unit_price})))}/>
-   <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-white p-2.5 shadow-lg"><div className="flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums"><div><div className="text-xs text-slate-500">Total</div><strong>{money(total,currency)}</strong></div><div><div className="text-xs text-slate-500">Adelanto (50 %)</div><strong>{money(deposit,currency)}</strong></div><div><div className="text-xs text-slate-500">Saldo</div><strong>{money(total-deposit,currency)}</strong></div>{!valid?<p className="w-full text-xs text-amber-700">Completá el cliente y los importes.</p>:null}</div><button type="submit" disabled={!valid||pending} className="liago-btn-primary disabled:opacity-50">{pending?"Guardando...":initial?"Actualizar cotización":"Guardar cotización"}</button></div>
+   <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-white p-2.5 shadow-lg"><div className="flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums"><div><div className="text-xs text-slate-500">Total</div><strong>{money(total,currency)}</strong></div><div><div className="text-xs text-slate-500">Adelanto (50 %)</div><strong>{money(deposit,currency)}</strong></div><div><div className="text-xs text-slate-500">Saldo</div><strong>{money(total-deposit,currency)}</strong></div>{!valid?<p className="w-full text-xs text-amber-700">Completá el cliente y los importes.</p>:null}</div><button type="submit" disabled={!valid||pending} className="liago-btn-primary disabled:opacity-50">{pending?"Guardando...":initial&&!copy?"Actualizar cotización":"Guardar cotización"}</button></div>
  </form>;
 }

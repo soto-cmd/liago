@@ -128,3 +128,22 @@ export async function deleteSaleAction(formData: FormData) {
   revalidatePath("/app");
   redirect("/app/sales?deleted=1");
 }
+
+export async function collectSaleBalanceAction(formData: FormData) {
+  const {supabase,organizationId,role}=await requireActiveOrganization();
+  const id=String(formData.get("sale_id")||"");
+  if(!/^[0-9a-f-]{36}$/i.test(id)||!["OWNER","ADMIN","MANAGER","SELLER","CASHIER"].includes(role))redirect("/app/sales?error=not_allowed");
+  const amount=Number(formData.get("amount"));
+  const method=String(formData.get("payment_method")||"");
+  const reference=String(formData.get("reference")||"").trim();
+  if(!Number.isFinite(amount)||amount<=0||!["CASH","TRANSFER","CARD","OTHER"].includes(method)||reference.length>250)redirect("/app/sales/"+id+"?error=invalid_payment");
+  const [{data:sale},{data:debt}]=await Promise.all([
+    supabase.from("sales").select("id,branch_id,customer_id,status").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
+    supabase.from("debts").select("id,balance,customer_id,status").eq("organization_id",organizationId).eq("sale_id",id).maybeSingle()
+  ]);
+  if(!sale||sale.status!=="CONFIRMED"||!sale.branch_id||!sale.customer_id||!debt||debt.customer_id!==sale.customer_id||!["PENDING","PARTIAL","OVERDUE"].includes(debt.status)||amount>Number(debt.balance))redirect("/app/sales/"+id+"?error=invalid_balance");
+  const {data,error}=await supabase.rpc("record_customer_payment",{p_organization_id:organizationId,p_branch_id:sale.branch_id,p_customer_id:sale.customer_id,p_debt_id:debt.id,p_amount:amount,p_payment_method:method,p_reference:reference||null,p_notes:null});
+  if(error||!data)redirect("/app/sales/"+id+"?error=payment_failed");
+  for(const path of ["/app/sales/"+id,"/app/sales","/app/debts","/app/payments","/app/cash","/app/reports","/app"])revalidatePath(path);
+  redirect("/app/payments/"+data);
+}
